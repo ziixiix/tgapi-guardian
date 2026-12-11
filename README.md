@@ -4,7 +4,8 @@
 
 一个进程同时做两件事：Telegram 接码面板（收验证码、管理会话）和 TG Guardian 反登录守护（看住你的账号，有人异地登录或盗用验证码时立刻提醒你，一键放行或踢掉冻结）。不用 Cloudflare，所有东西都在你自己的服务器上跑。
 
-这是面板版（v0.6.0-panel.2）。
+这是面板版（v0.6.0-panel.2）
+
 只有守护功能、不带面板的轻量化旧版（Cloudflare Worker + 独立监控）在 https://github.com/ziixiix/tg-guardian。
 
 ## 它能做什么
