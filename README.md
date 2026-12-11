@@ -4,7 +4,8 @@
 
 一个进程同时做两件事：Telegram 接码面板（收验证码、管理会话）和 TG Guardian 反登录守护（看住你的账号，有人异地登录或盗用验证码时立刻提醒你，一键放行或踢掉冻结）。不用 Cloudflare，所有东西都在你自己的服务器上跑。
 
-这是面板版（v0.6.0-panel.2）。只有守护功能、不带面板的旧版（Cloudflare Worker + 独立监控）在 https://github.com/ziixiix/tg-guardian。
+这是面板版（v0.6.0-panel.2）。
+只有守护功能、不带面板的轻量化旧版（Cloudflare Worker + 独立监控）在 https://github.com/ziixiix/tg-guardian。
 
 ## 它能做什么
 
@@ -176,7 +177,7 @@ Mini App 要求 HTTPS。面板管理员在面板「仪表盘」的小程序管�
 
 ## 从旧版 Worker 迁移
 
-如果你之前用的是旧版（Cloudflare Worker + 独立监控，仓库 https://github.com/ziixiix/tg-guardian），可以用自带的迁移工具把 D1 里的守护状态搬到本地：
+如果你之前用的是旧版（Cloudflare Worker + 独立监控，仓库  https://github.com/ziixiix/tg-guardian ），可以用自带的迁移工具把 D1 里的守护状态搬到本地：
 
 ```bash
 node tools/migrate_d1_to_local.mjs copy --account <你的 Cloudflare 账号 ID> --database <你的 D1 数据库 UUID> --out sessions/guardian_state.json
@@ -194,7 +195,6 @@ node tools/migrate_d1_to_local.mjs verify --account <你的 Cloudflare 账号 ID
 | 面板密码、机器人 token、你的用户 ID、API ID/Hash、手机号 | 本来就不在代码里，全部走环境变量（见上表） | 按上面的变量表填你自己的值，不要写进代码、不要提交到 Git |
 | VAPID 推送密钥 | 首次启动自动生成，存在 `sessions/vapid.json`；也可以用 `VAPID_PRIVATE_KEY` 环境变量传入 | 保管好，不要提交 |
 | 会话文件（`sessions/*.session`、`sessions/guardian_state.json` 等） | 不在仓库里。会话文件是登录 Telegram 后自动生成的登录凭证，相当于浏览器的「记住登录状态」，有了它不用验证码就能以你的身份登录 | `.gitignore` 已排除，绝不要提交或发给别人 |
-| 作者名 | TG https://t.me/ziixiix |  |
 | 面板默认 API 平台 | Telegram 官方公开的 API ID/Hash（Android、iOS、桌面版，Telegram 开源客户端里公开的） | 想用自己的就去 my.telegram.org 申请，填到自定义平台里 |
 
 除此之外代码完整，没有删功能、没有留后门，可接受审查。
