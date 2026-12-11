@@ -141,7 +141,6 @@ docker run -d --name tgapi-guardian -p 8000:8000 \
 | `/set_revoke <秒> [账号]` | 新设备无人确认后自动注销的时间 |
 | `/sustain_flood_on [分钟] [账号]` | 开启，到时间自动触发一次 Flood 保护（不填默认 30 分钟，最长 1440 分钟） |
 | `/sustain_flood_off [账号]` | 关闭 |
-| `/test` | KV 读写测试 |
 | `/ping` | 机器人是否在线 |
 
 ### 7. Mini App 设置（可选）

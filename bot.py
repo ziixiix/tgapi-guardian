@@ -47,7 +47,7 @@ duck-typed state falls back to the raw string-key surface
 ``acct:<phone>:code_index`` + ``code:<id>``, ``code_frozen``,
 ``alerts``, ``sessions``, ``mtproto_heartbeat``, ``flood_probe``,
 ``flood_triggers``, ``sustain``, ``removed_accounts``,
-``pending_removal``, ``kv_test``, ``onboard_result:<phone>``,
+``pending_removal``, ``onboard_result:<phone>``,
 ``onboard_qr:<phone>``, ``miniapp_rl:<phone>``). State calls may be
 sync or async; both are awaited-if-awaitable. ``cas`` is accepted
 in both shapes — ``LocalState.cas(key, fn)`` and the stub form
@@ -61,11 +61,12 @@ HELP_TEXT / BOT_COMMANDS were simplified 2026-12-12 per the user's
 spec (no parameter syntax in /help; /usage carries the syntax; menu
 reordered start/help/usage first) and are no longer verbatim worker.js.
 Deliberately NOT modernized: /ping still says
-"Worker、Webhook、KV 都正常", /status still shows the
-"Webhook：已连接 / KV 存储：正常" lines, and /test still uses
-the ``kv_test`` key — the wording belongs to the Worker and any
-step-2 rewording is a product decision for the parent agent, not
-a silent port change.
+"Worker、Webhook、KV 都正常" and /status still shows the
+"Webhook：已连接 / KV 存储：正常" lines — the wording belongs
+to the Worker and any step-2 rewording is a product decision
+for the parent agent, not a silent port change. /test was
+removed 2026-12-12 (Cloudflare KV era leftover); its
+``kv_test`` probe key is deleted once at Bot startup.
 
 /start (v1.4.43 START STATUS): SHORT — no command list. No
 accounts: the short line + the "还没有账号" pointer. With
@@ -123,9 +124,9 @@ MINIAPP_RESULT_TTL_MS = 10 * 60 * 1000
 MINIAPP_QR_FRESH_MS = 120 * 1000
 START_NO_ACCOUNTS = "✅ TG Guardian 已启动，监控正在运行。\n\n👥 还没有账号。点下面的「➕ 添加账号」按钮添加第一个账号。"
 
-HELP_TEXT = "🛡️ TG Guardian（多账号）\n\n👥 账号管理\n/accounts - 账号列表和状态\n/rename_account - 改账号名字\n/change_phone - 迁移记录\n/remove_account - 删除一个账号\n\n📋 状态查询\n/status - 整体状态\n/security - 安全状态\n/devices - 已登录设备\n/logs - 最近告警\n\n🛡️ 反登录防护\n/login_guard - 防护状态和当前设置\n/flood_status - 已记录的状态\n/security_check - 防护系统配置\n/alert_on - 开启安全异常告警\n/alert_off - 关闭安全异常告警\n/pause_guard - 暂停保护\n/resume_guard - 恢复保护\n/clear_alerts - 手动清空最近告警\n/clear_flood - 手动清除保护状态\n/check_flood - 手动检查保护状态\n\n⏱️ 时间设置（60–3600 秒，改完马上生效）\n/set_guard <秒> [账号] - 验证码无人确认后自动冻结二级密码的时间\n/set_revoke <秒> [账号] - 新设备无人确认后自动注销的时间\n\n⏰ 持续Flood保护（默认关）\n/sustain_flood_on [分钟] [账号] - 开启，到时间自动触发一次 Flood 保护（不填默认 30 分钟，最长 1440 分钟）\n/sustain_flood_off [账号] - 关闭\n\n🔧 自检\n/test - KV 读写测试\n/ping - 机器人是否在线\n\nℹ️ 其他\n/start - 启动机器人\n/help - 显示本帮助\n/usage - 指令用法"
+HELP_TEXT = "🛡️ TG Guardian（多账号）\n\n👥 账号管理\n/accounts - 账号列表和状态\n/rename_account - 改账号名字\n/change_phone - 迁移记录\n/remove_account - 删除一个账号\n\n📋 状态查询\n/status - 整体状态\n/security - 安全状态\n/devices - 已登录设备\n/logs - 最近告警\n\n🛡️ 反登录防护\n/login_guard - 防护状态和当前设置\n/flood_status - 已记录的状态\n/security_check - 防护系统配置\n/alert_on - 开启安全异常告警\n/alert_off - 关闭安全异常告警\n/pause_guard - 暂停保护\n/resume_guard - 恢复保护\n/clear_alerts - 手动清空最近告警\n/clear_flood - 手动清除保护状态\n/check_flood - 手动检查保护状态\n\n⏱️ 时间设置（60–3600 秒，改完马上生效）\n/set_guard <秒> [账号] - 验证码无人确认后自动冻结二级密码的时间\n/set_revoke <秒> [账号] - 新设备无人确认后自动注销的时间\n\n⏰ 持续Flood保护（默认关）\n/sustain_flood_on [分钟] [账号] - 开启，到时间自动触发一次 Flood 保护（不填默认 30 分钟，最长 1440 分钟）\n/sustain_flood_off [账号] - 关闭\n\n🔧 自检\n/ping - 机器人是否在线\n\nℹ️ 其他\n/start - 启动机器人\n/help - 显示本帮助\n/usage - 指令用法"
 
-BOT_COMMANDS = [{"command": "start", "description": "启动机器人"}, {"command": "help", "description": "显示本帮助"}, {"command": "usage", "description": "指令用法"}, {"command": "accounts", "description": "账号列表和状态"}, {"command": "rename_account", "description": "改账号名字"}, {"command": "change_phone", "description": "迁移记录"}, {"command": "remove_account", "description": "删除一个账号"}, {"command": "status", "description": "整体状态"}, {"command": "security", "description": "安全状态"}, {"command": "devices", "description": "已登录设备"}, {"command": "logs", "description": "最近告警"}, {"command": "login_guard", "description": "防护状态和当前设置"}, {"command": "flood_status", "description": "已记录的状态"}, {"command": "security_check", "description": "防护系统配置"}, {"command": "alert_on", "description": "开启安全异常告警"}, {"command": "alert_off", "description": "关闭安全异常告警"}, {"command": "pause_guard", "description": "暂停保护"}, {"command": "resume_guard", "description": "恢复保护"}, {"command": "clear_alerts", "description": "手动清空最近告警"}, {"command": "clear_flood", "description": "手动清除保护状态"}, {"command": "check_flood", "description": "手动检查保护状态"}, {"command": "set_guard", "description": "设置自动冻结时间（秒）"}, {"command": "set_revoke", "description": "设置自动注销时间（秒）"}, {"command": "sustain_flood_on", "description": "开启持续Flood保护"}, {"command": "sustain_flood_off", "description": "关闭持续Flood保护"}, {"command": "test", "description": "KV 读写测试"}, {"command": "ping", "description": "机器人是否在线"}]
+BOT_COMMANDS = [{"command": "start", "description": "启动机器人"}, {"command": "help", "description": "显示本帮助"}, {"command": "usage", "description": "指令用法"}, {"command": "accounts", "description": "账号列表和状态"}, {"command": "rename_account", "description": "改账号名字"}, {"command": "change_phone", "description": "迁移记录"}, {"command": "remove_account", "description": "删除一个账号"}, {"command": "status", "description": "整体状态"}, {"command": "security", "description": "安全状态"}, {"command": "devices", "description": "已登录设备"}, {"command": "logs", "description": "最近告警"}, {"command": "login_guard", "description": "防护状态和当前设置"}, {"command": "flood_status", "description": "已记录的状态"}, {"command": "security_check", "description": "防护系统配置"}, {"command": "alert_on", "description": "开启安全异常告警"}, {"command": "alert_off", "description": "关闭安全异常告警"}, {"command": "pause_guard", "description": "暂停保护"}, {"command": "resume_guard", "description": "恢复保护"}, {"command": "clear_alerts", "description": "手动清空最近告警"}, {"command": "clear_flood", "description": "手动清除保护状态"}, {"command": "check_flood", "description": "手动检查保护状态"}, {"command": "set_guard", "description": "设置自动冻结时间（秒）"}, {"command": "set_revoke", "description": "设置自动注销时间（秒）"}, {"command": "sustain_flood_on", "description": "开启持续Flood保护"}, {"command": "sustain_flood_off", "description": "关闭持续Flood保护"}, {"command": "ping", "description": "机器人是否在线"}]
 
 # Per-command usage lines: single source of truth for the inline usage
 # reminders and the /usage command below.
@@ -691,7 +692,7 @@ class _Store:
     ``acct:<phone>:code_index`` + ``code:<id>``, ``code_frozen``,
     ``alerts``, ``sessions``, ``mtproto_heartbeat``, ``flood_probe``,
     ``flood_triggers``, ``sustain``, ``removed_accounts``,
-    ``pending_removal``, ``kv_test``, ``onboard_result:<phone>``,
+    ``pending_removal``, ``onboard_result:<phone>``,
     ``onboard_qr:<phone>``, ``miniapp_rl:<phone>``).
 
     State calls may be sync or async; both are awaited-if-awaitable.
@@ -1250,6 +1251,16 @@ class Bot:
         self.last_poll_error = None
         self._poll_backoff = 1.0
 
+        # One-time cleanup (2026-12-12): /test went away with the
+        # Cloudflare KV era; drop the kv_test probe key it left in
+        # the state, if any. No-op when the key is absent.
+        try:
+            _delete = getattr(state, "delete", None)
+            if _delete is not None:
+                _delete("kv_test")
+        except Exception:  # noqa: BLE001 - cleanup must never break startup
+            pass
+
     # -- wake ---------------------------------------------------------------
     def _wake(self, order=""):
         """Invoke the injected wake callable (no-op when None).
@@ -1287,7 +1298,7 @@ class Bot:
             [{"text": "🛡️ 安全", "callback_data": "cmd:/security"}, {"text": "📋 告警", "callback_data": "cmd:/logs"}],
             [{"text": "👥 账号", "callback_data": "cmd:/accounts"}, {"text": "➕ 添加账号", "web_app": {"url": self.miniapp_url()}}],
             [{"text": "📱 打开面板", "web_app": {"url": self.miniapp_panel_url()}}],
-            [{"text": "🔧 自检", "callback_data": "cmd:/test"}, {"text": "❓ 帮助", "callback_data": "cmd:/help"}],
+            [{"text": "❓ 帮助", "callback_data": "cmd:/help"}],
         ]}
 
     async def send_message(self, chat_id, text, with_keyboard=False, custom_keyboard=None):
@@ -1604,14 +1615,6 @@ class Bot:
             return await self.send_message(chat_id, USAGE_TEXT, True)
         if cmd == "/ping":
             return await self.send_message(chat_id, "🏓 在线。面板、长轮询、本地存储都正常。")
-        if cmd == "/test":
-            try:
-                await self.store.raw_put("kv_test", str(_now_ms()))
-                back = await self.store.raw_get("kv_test")
-                return await self.send_message(chat_id, "✅ 自检通过：面板、本地存储、Bot 通信都正常。" if back else "❌ 本地存储读取失败。")
-            except Exception as e:
-                logger.warning("KV test error: %s", e)
-                return await self.send_message(chat_id, "❌ 自检出错：" + str(e))
 
         if cmd == "/accounts":
             accounts = await self.store.get_accounts()
