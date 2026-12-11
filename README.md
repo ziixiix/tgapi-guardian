@@ -6,7 +6,7 @@
 
 这是面板版（v0.6.0-panel.2）
 
-只有守护功能、不带面板的轻量化旧版（Cloudflare Worker + 独立监控）在 https://github.com/ziixiix/tg-guardian。
+只有守护功能、不带面板的轻量化旧版（Cloudflare Worker + 独立监控）在  https://github.com/ziixiix/tg-guardian
 
 ## 它能做什么
 
