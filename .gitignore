@@ -1,0 +1,27 @@
+# Sessions and local state (login credentials -- never commit)
+sessions/
+*.session
+*.session-journal
+
+# Environment / secrets
+.env
+.env.local
+*.env
+
+# Backups
+*.bak
+*.bak.*
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Node (migration tool)
+/tools/node_modules/
+
+# OS
+.DS_Store
+Thumbs.db

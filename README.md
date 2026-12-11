@@ -1,0 +1,227 @@
+# TG Guardian 面板版 — 接码面板 + Telegram 账号安全守护
+
+作者：TG https://t.me/ziixiix
+
+一个进程同时做两件事：Telegram 接码面板（收验证码、管理会话）和 TG Guardian 反登录守护（看住你的账号，有人异地登录或盗用验证码时立刻提醒你，一键放行或踢掉冻结）。不用 Cloudflare，所有东西都在你自己的服务器上跑。
+
+这是面板版（v0.6.0-panel.2）。只有守护功能、不带面板的旧版（Cloudflare Worker + 独立监控）在 https://github.com/ziixiix/tg-guardian。
+
+## 它能做什么
+
+### 接码面板（浏览器打开，支持装到手机主屏幕当 App 用）
+- **收验证码**：账号收到 Telegram 登录验证码（777000 的消息）时，面板上直接显示，不用翻手机。
+- **账号管理**：账号列表、状态、标签、备注名；换手机号、改二级密码都在面板里做。
+- **会话下载**：把账号的登录会话（.session 文件）下载下来备份。
+- **会话保活**：超过 25 天没动的会话自动连一次、保持有效。
+- **推送通知**：支持 Web Push（VAPID），手机装成 PWA 后能收到提醒。推送内容只有标题和一句话，绝不含验证码、密码。
+
+### 反登录守护（机器人 + 面板「反登录」页）
+- **新设备登录提醒**：你的账号在新设备上登录时，机器人马上发提醒，显示设备、应用、地点、IP 和时间，你点「是我本人」放行，点「踢掉」就把那个会话注销掉。10 分钟没反应，它自动帮你踢掉。
+- **验证码提醒（防半登录）**：有人请求了你的登录验证码（777000 的消息），机器人马上提醒你。验证码本身就是一次「半登录」，点「同意」放行，点「拒绝」就冻结二级密码。
+- **Flood 保护**：拒绝后，监控端触发 Telegram 的登录次数限制（Flood），在一段时间内谁也登不进这个账号——包括你自己。已经登录的设备不受影响。
+- **持续 Flood 保护**：定时触发一次 Flood 保护，可以只触发一次、每隔一段时间循环触发、或者触发指定次数后停止。
+- **多账号**：一个机器人可以同时看住你名下的多个 Telegram 账号。
+- **暂停保护**：`/pause_guard` 可以暂停全部或单个账号的自动注销 / 自动冻结（暂停期间告警照常发、按钮手动点照常生效），`/resume_guard` 恢复。
+- **改账号显示名**：机器人里显示的账号名字可以自定义（`/rename_account`），名字不能重复。
+- **自检与状态**：`/status` 看账号和会话，`/devices` 看设备列表，`/security_check` 做安全检查，`/flood_status` 看 Flood 状态。
+
+### Mini App（在 Telegram 机器人里打开完整面板）
+- 机器人主菜单的「📱 打开面板」按钮，在 Telegram 里直接打开完整面板（仪表盘、账号、添加账号、会话下载、反登录，全部都有）。
+- 面板管理员按 Telegram 用户 ID（TGID）授权：机器人的主人默认有权限，也可以加其他 TGID 为管理员；管理员共用主人的账号，也能用机器人。
+- **添加账号（Mini App 网页表单）**：点「➕ 添加账号」，填手机号发验证码，再把验证码和二级密码（没有可不填）一次填好、一次提交，当场完成登录；也可以在页面里用扫码登录，二维码直接显示在页面里，30 秒有效、自动刷新。验证码和二级密码只走这个网页表单、绝不经过聊天消息——账号本人把登录验证码发成消息会让验证码失效，所以没有 /code、/2fa 这类命令。
+- 机器人登录的账号默认同时加入接码和反登录保护；面板里登录的账号默认只接码，要保护就去「反登录」页点「添加保护」。
+
+## 架构
+
+```
+你的 Telegram 账号 ──(MTProto)──► 面板进程 main.py（一台服务器）
+                                        │
+                                        ├─ 接码面板（HTTP 服务，/admin）
+                                        ├─ 守护监控 guardian.py（每 60 秒检查一次会话）
+                                        ├─ 守护逻辑 guardian_backend.py（本机状态 + 判定）
+                                        ├─ 状态 guardian_state.py（sessions/guardian_state.json）
+                                        ├─ 机器人 bot.py（长轮询 getUpdates，无 webhook）
+                                        └─ 推送 push.py（Web Push / VAPID）
+```
+
+- **一个进程**：面板、监控、机器人都在同一个 Python 进程里，机器人用长轮询收消息，不用 webhook、不用 Cloudflare。
+- **状态存本地**：守护状态存在 `sessions/guardian_state.json`（一个 JSON 文件，原子写、有 .bak 备份）；会话文件也在 `sessions/` 里。
+- **面板的会话就是守护的会话**：守护直接用面板登录好的 Telegram 会话检查，不另外建连接。
+
+## 原理：反登录是怎么实现的
+
+Telegram 登录分两步：先请求验证码（发到你的 Telegram 应用内，就是 777000 发来的那条消息），再输验证码和二级密码。只要有人请求了验证码，哪怕他还没输对，就已经是一次「半登录」。
+
+- **监控端**：它用你自己的 Telegram 账号保持一个已授权会话（Telethon / MTProto），所以能看到这个账号的全部授权会话，也能实时收到 777000 的验证码消息。
+- **新设备**：监控端会检查授权会话，发现多出来的会话就提醒你；你点「踢掉」，它就用自己的已授权会话把那个会话注销掉。收到验证码后的 5 分钟内，检查会加快到每 3 秒一次，5 分钟后恢复每 60 秒。
+- **验证码**：777000 的消息一到就实时提醒你；你点「拒绝」，监控端冻结这个账号的二级密码，对方拿着验证码也登不进来。
+- **Flood 保护**：监控端触发 Telegram 的 Flood 保护。触发后一段时间内，这个手机号收不到验证码、谁也登不进新设备——包括你自己；已经登录的设备不受影响。这就是「反登录」：不是去改密码，而是让 Telegram 暂时拒绝所有新登录。
+
+## 快速开始
+
+### 1. 准备工作
+
+你需要：
+
+- 一个 Telegram 账号（要被守护的账号）。
+- 一台能长期运行 Python 的服务器（VPS、家里的电脑、树莓派都行，Python 3.10 以上）。
+- 一个 Telegram 机器人（下面第 2 步创建）。
+
+### 2. 创建 Telegram 机器人
+
+1. 在 Telegram 里打开 @BotFather，发 `/newbot`，按提示起个名字和用户名。
+2. 记下它给你的 **BOT_TOKEN**（一长串 `数字:字母`）。
+3. 再去 @userinfobot 发任意消息，它会告诉你自己的 Telegram 用户 ID，记下这个 **OWNER_ID**（一串数字）。
+
+### 3. 申请 Telegram API ID / Hash
+
+1. 打开 https://my.telegram.org ，用你的 Telegram 账号登录。
+2. 点 **API development tools**，填一个应用名（随便填，比如 `tgapi-guardian`），平台选 Desktop，其他留空，点创建。
+3. 记下 **API_ID**（数字）和 **API_HASH**（字符串）。这两个只标识「你的应用」，不标识账号，多个账号共用同一份。
+
+### 4. 部署
+
+```bash
+git clone https://github.com/<你的用户名>/tgapi-guardian.git
+cd tgapi-guardian
+pip install -r requirements.txt
+cp .env.example .env
+# 编辑 .env，填好下面的变量
+python3 main.py
+```
+
+也可以用 Docker：
+
+```bash
+docker build -t tgapi-guardian .
+docker run -d --name tgapi-guardian -p 8000:8000 \
+  --env-file .env -v tg-guardian-sessions:/app/sessions \
+  tgapi-guardian
+```
+
+启动后打开 `http://你的服务器:8000/admin`，用 `TGAPI_ADMIN_PASSWORD` 登录面板。第一次启动没有会话文件，它会在终端里问你要手机号和验证码（Telegram 发来的登录验证码），照着输就行。登录成功后会生成会话文件（`sessions/` 里），以后启动就不用再登录了。
+
+### 5. 添加账号
+
+主账号是启动时用 `PHONE` 指定的那个。想再加账号，有两种办法：
+
+- **机器人里加（推荐）**：点机器人主菜单里的「➕ 添加账号」按钮，会在机器人里打开一个添加页面（Mini App）：填手机号（带国家区号，可以带 `+` 和空格）和一个显示名字，点「发送验证码」；把 Telegram 发来的验证码填进去；账号开了二级密码的，把二级密码也一起填上（没开就留空），点「提交登录」，一次完成。也可以在页面里选扫码登录。
+- **面板里加**：打开面板「添加账号」页，流程一样。
+
+加完后机器人发 `/accounts` 能看到所有账号。机器人登录的账号默认同时加入接码和反登录保护；面板里登录的账号默认只接码，要保护就去面板「反登录」页点「添加保护」。
+
+### 6. 机器人常用命令
+
+| 命令 | 说明 |
+| --- | --- |
+| `/status` | 看账号、会话和 Flood 状态 |
+| `/devices` | 看设备列表 |
+| `/logs` | 看最近的提醒记录 |
+| `/login_guard` | 看登录保护和持续 Flood 保护的状态 |
+| `/flood_status` | 看 Flood 状态和预计恢复时间 |
+| `/security_check` | 安全自检 |
+| `/accounts` | 账号列表 |
+| `/change_phone <旧手机号> <新手机号>` | 在 Telegram 换了号码后，把记录迁到新号码 |
+| `/rename_account [手机号或名字] <新名字>` | 改机器人里显示的账号名字 |
+| `/remove_account <手机号>` | 删除一个账号（要确认两次） |
+| `/set_guard <秒>` | 验证码提醒后多久无操作自动冻结二级密码（60–3600 秒） |
+| `/set_revoke <秒>` | 新设备提醒后多久无操作自动注销（60–3600 秒） |
+| `/alert_on [账号]` / `/alert_off [账号]` | 开 / 关提醒弹窗（只关弹窗，保护照常运行） |
+| `/pause_guard [账号] [分钟]` | 暂停保护（不填 = 所有账号一直暂停；填分钟 = 到点自动恢复） |
+| `/resume_guard [账号]` | 恢复保护 |
+| `/clear_alerts [账号]` | 清空提醒记录 |
+| `/clear_flood [账号]` | 手动清除一条 Flood 记录 |
+| `/check_flood [账号]` | 手动探测 Flood 是不是已经解除了（可能会收到一次验证码，忽略即可） |
+| `/sustain_flood_on [分钟] [账号]` | 开启持续 Flood 保护（默认 30 分钟，最长 1440 分钟） |
+| `/sustain_flood_off [账号]` | 关闭持续 Flood 保护 |
+| `/test` | 存储读写测试 |
+| `/ping` | 机器人是否在线 |
+| `/start` | 启动机器人 |
+| `/help` | 帮助 |
+
+### 7. Mini App 设置（可选）
+
+想在机器人里用 Mini App 打开完整面板：
+
+1. 在 @BotFather 里对你的机器人发 `/newapp`，按提示填好（Web App URL 填 `https://你的域名/app`）。
+2. 把 `MINIAPP_ORIGIN` 设成你的面板地址（例如 `https://你的域名`），`GUARD_BOT_POLLING=1`。
+3. 机器人主菜单会出现「📱 打开面板」按钮，点开就是完整面板。
+
+Mini App 要求 HTTPS。面板管理员在面板「仪表盘」的小程序管理员区按 TGID 添加。
+
+## 环境变量表
+
+| 变量名 | 说明 | 重要程度 |
+| --- | --- | --- |
+| `TGAPI_ADMIN_PASSWORD` | 面板登录密码，自己设一个强的 | 必填（没设拒绝启动） |
+| `BOT_TOKEN` | 第 2 步得到的机器人 token | 必填（要开守护） |
+| `OWNER_ID` | 第 2 步得到的你的用户 ID | 必填（要开守护） |
+| `API_ID` | 第 3 步得到的 Telegram API ID | 必填 |
+| `API_HASH` | 第 3 步得到的 Telegram API Hash | 必填 |
+| `PHONE` | 主账号手机号，带国家码，如 `+8613800138000` | 必填 |
+| `MINIAPP_ORIGIN` | 面板对外地址，如 `https://你的域名`（Mini App 用） | 可选 |
+| `GUARD_BOT_POLLING` | `1` = 机器人用长轮询（默认关；开守护要设 1） | 可选 |
+| `GUARD_BOT_TAKEOVER` | `1` = 启动时删掉旧的 webhook（只删一次） | 可选 |
+| `PORT` | 面板监听端口，默认 `8000` | 可选 |
+| `DISPLAY_TZ` | 面板显示时间的时区，默认 `Asia/Taipei` | 可选 |
+| `CHECK_INTERVAL` | 守护每隔多久检查一次会话（秒），默认 `60` | 可选 |
+| `POLL_INTERVAL` | 守护每隔多久轮询一次待处理决定（秒），默认 `30` | 可选 |
+| `AUTO_REVOKE_AFTER` | 新设备提醒后多久无操作自动注销（秒），默认 `600`，范围 60–3600 | 可选 |
+| `AUTO_CODE_AFTER` | 验证码提醒后多久无操作自动冻结二级密码（秒），默认 `300`，范围 60–3600 | 可选 |
+| `HEARTBEAT_INTERVAL` | 守护心跳间隔（秒），默认 `300` | 可选 |
+| `ONBOARD_POLL_INTERVAL` | 添加账号流程的轮询间隔（秒），默认 `5` | 可选 |
+| `DISCONNECT_EXIT_AFTER` | 会话断开多久后退出重连（秒），默认 `1800` | 可选 |
+| `GUARDIAN_STATE_PATH` | 守护状态文件路径，默认 `sessions/guardian_state.json` | 可选 |
+| `VAPID_PRIVATE_KEY` | Web Push 的 VAPID 私钥（base64url）；不填则首次启动自动生成并存在 `sessions/vapid.json` | 可选 |
+
+## 从旧版 Worker 迁移
+
+如果你之前用的是旧版（Cloudflare Worker + 独立监控，仓库 https://github.com/ziixiix/tg-guardian），可以用自带的迁移工具把 D1 里的守护状态搬到本地：
+
+```bash
+node tools/migrate_d1_to_local.mjs copy --account <你的 Cloudflare 账号 ID> --database <你的 D1 数据库 UUID> --out sessions/guardian_state.json
+node tools/migrate_d1_to_local.mjs verify --account <你的 Cloudflare 账号 ID> --database <你的 D1 数据库 UUID> --out sessions/guardian_state.json
+```
+
+工具只输出每条记录的哈希，不输出值和键名；以 `:session_string` 结尾的键默认跳过（面板守护用自己的会话文件，不需要旧的会话字符串）。自检：`node tools/migrate_d1_to_local.mjs --selftest`。
+
+## 脱敏说明
+
+这个仓库是开源版，里面没有任何真实密钥和个人信息：
+
+| 脱敏项 | 开源版的样子 | 你需要做的事 |
+| --- | --- | --- |
+| 面板密码、机器人 token、你的用户 ID、API ID/Hash、手机号 | 本来就不在代码里，全部走环境变量（见上表） | 按上面的变量表填你自己的值，不要写进代码、不要提交到 Git |
+| VAPID 推送密钥 | 首次启动自动生成，存在 `sessions/vapid.json`；也可以用 `VAPID_PRIVATE_KEY` 环境变量传入 | 保管好，不要提交 |
+| 会话文件（`sessions/*.session`、`sessions/guardian_state.json` 等） | 不在仓库里。会话文件是登录 Telegram 后自动生成的登录凭证，相当于浏览器的「记住登录状态」，有了它不用验证码就能以你的身份登录 | `.gitignore` 已排除，绝不要提交或发给别人 |
+| 作者名 | TG https://t.me/ziixiix |  |
+| 面板默认 API 平台 | Telegram 官方公开的 API ID/Hash（Android、iOS、桌面版，Telegram 开源客户端里公开的） | 想用自己的就去 my.telegram.org 申请，填到自定义平台里 |
+
+除此之外代码完整，没有删功能、没有留后门，可接受审查。
+
+## 安全提醒
+
+- **会话文件就是你的 Telegram 登录态**。`sessions/` 里的 `.session` 文件一定要保管好，绝不要发给别人、不要提交到 Git、不要上传到公开的地方。丢了它就等于丢了账号。
+- **不要在 Telegram 里点「注销所有其它设备上的会话」**。面板自己的会话也在里面，注销了它监控就断了，得重新授权。只单独注销你不认识的会话。
+- **监控端会话不满 24 小时不能注销别的会话**。这是 Telegram 的限制（FRESH_RESET_AUTHORISATION_FORBIDDEN），不是 bug。刚部署好的一天内，新的半登录只能靠你手动在 Telegram 里结束。
+- **Flood 保护会把你自己也锁在外面**。它触发后的一段时间内（通常约 1 小时），这个手机号收不到登录验证码、登不进新设备，已经登录的设备不受影响。用之前想清楚，持续 Flood 保护不要设得太频繁。
+- **验证码和二级密码只在添加页面和守护状态里短暂经过**。添加账号时，你在机器人里的添加页面（Mini App）填验证码 / 二级密码，经 HTTPS 交给服务器，监控端取走处理后立刻清掉，只在内存里用一次，绝不写日志；不要把验证码发成聊天消息——账号本人发送会让验证码失效。
+- **机器人只认 OWNER_ID**。不是你的用户 ID 发来的消息和按钮，机器人一律不理。面板管理员（TGID）只能开面板，不能改管理员名单。
+- **面板密码没设拒绝启动**。`TGAPI_ADMIN_PASSWORD` 不设，进程直接退出，不会用默认密码跑起来。
+
+## 测试
+
+```bash
+python3 tests/test_merged.py            # 面板 + 守护回归（571 项）
+python3 -m unittest discover -s tests -p "test_bot.py"            # 机器人前端（61 项）
+python3 -m unittest discover -s tests -p "test_guardian_state.py" # 本地状态存储（28 项）
+node tools/migrate_d1_to_local.mjs --selftest   # 迁移工具自检
+```
+
+测试不联网、不碰真实账号：telethon / segno / pywebpush 都被桩模块代替。
+
+## 开源协议
+
+MIT License，详见 LICENSE。
+
+作者：TG https://t.me/ziixiix
