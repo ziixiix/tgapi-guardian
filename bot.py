@@ -57,6 +57,9 @@ Texts: every user-facing string is copied verbatim from worker.js
 v1.4.44. HELP_TEXT, BOT_COMMANDS and MINIAPP_PAGE_HTML below were
 extracted programmatically from worker.js (see tests/test_bot.py,
 which re-checks them against the live file when it is present).
+HELP_TEXT / BOT_COMMANDS were simplified 2026-12-12 per the user's
+spec (no parameter syntax in /help; /usage carries the syntax; menu
+reordered start/help/usage first) and are no longer verbatim worker.js.
 Deliberately NOT modernized: /ping still says
 "Worker、Webhook、KV 都正常", /status still shows the
 "Webhook：已连接 / KV 存储：正常" lines, and /test still uses
@@ -71,7 +74,7 @@ accountSummary() per account — protected-account count N, paused
 count M in parentheses only when M > 0, pending totals
 "新设备 X · 验证码 Y" (or "无" when X + Y == 0) — + the
 "发 /help 看全部指令。" pointer. The full list lives only in
-/help (HELP_TEXT unchanged).
+/help (HELP_TEXT simplified 2026-12-12; parameter syntax moved to /usage).
 
 Security: no credentials, tokens, session strings, login codes or
 2FA passwords are ever printed, logged or stored by this module.
@@ -120,9 +123,86 @@ MINIAPP_RESULT_TTL_MS = 10 * 60 * 1000
 MINIAPP_QR_FRESH_MS = 120 * 1000
 START_NO_ACCOUNTS = "✅ TG Guardian 已启动，监控正在运行。\n\n👥 还没有账号。点下面的「➕ 添加账号」按钮添加第一个账号。"
 
-HELP_TEXT = "🛡️ TG Guardian（多账号）\n\n👥 账号管理\n/accounts — 账号列表和状态\n/rename_account [手机号或名字] <新名字> — 改账号名字\n/change_phone <旧手机号> <新手机号> — 在 Telegram 换了号码后，把记录迁到新号码\n/remove_account <手机号> — 删除一个账号\n\n📋 状态查询（多账号时需指定账号，如 /status +8613800138000）\n/status — 整体状态\n/security — 安全状态\n/devices — 已登录设备\n/logs — 最近告警\n\n🛡️ 反登录防护\n/login_guard — 防护状态和当前时间设置\n/flood_status — 已记录的 Flood 状态\n/security_check — 检查防护系统配置\n/alert_on — 开启安全异常告警\n/alert_off — 关闭安全异常告警\n/pause_guard [账号] [分钟] — 暂停保护（不填=所有账号一直暂停；填分钟=到点自动恢复）\n/resume_guard [账号] — 恢复保护\n/clear_alerts — 手动清空最近告警\n/clear_flood — 手动清除已记录的 Flood 状态\n/check_flood — 手动检查 Flood 是否已恢复（可能会收到一次验证码，忽略即可）\n\n⏱️ 时间设置（60–3600 秒，改完马上生效）\n/set_guard <秒> [账号] — 验证码无人确认后自动冻结二级密码的时间\n/set_revoke <秒> [账号] — 新设备无人确认后自动注销的时间\n\n⏰ 持续Flood保护（默认关）\n/sustain_flood_on [分钟] [账号] — 开启，到时间自动触发一次 Flood 保护（不填默认 30 分钟，最长 1440 分钟）\n/sustain_flood_off [账号] — 关闭\n\n🔧 自检\n/test — KV 读写测试\n/ping — 机器人是否在线\n\nℹ️ 其他\n/help — 显示本帮助\n/start — 启动机器人\n\n💡 新设备先告警，600 秒没回复自动注销（/set_revoke 可改）。\n💡 验证码也会告警：同意放行，拒绝冻结二级密码（恢复时间按 24 小时内触发次数估算）；300 秒没回复自动冻结二级密码（/set_guard 可改）。"
+HELP_TEXT = "🛡️ TG Guardian（多账号）\n\n👥 账号管理\n/accounts - 账号列表和状态\n/rename_account - 改账号名字\n/change_phone - 迁移记录\n/remove_account - 删除一个账号\n\n📋 状态查询\n/status - 整体状态\n/security - 安全状态\n/devices - 已登录设备\n/logs - 最近告警\n\n🛡️ 反登录防护\n/login_guard - 防护状态和当前设置\n/flood_status - 已记录的状态\n/security_check - 防护系统配置\n/alert_on - 开启安全异常告警\n/alert_off - 关闭安全异常告警\n/pause_guard - 暂停保护\n/resume_guard - 恢复保护\n/clear_alerts - 手动清空最近告警\n/clear_flood - 手动清除保护状态\n/check_flood - 手动检查保护状态\n\n⏱️ 时间设置（60–3600 秒，改完马上生效）\n/set_guard <秒> [账号] - 验证码无人确认后自动冻结二级密码的时间\n/set_revoke <秒> [账号] - 新设备无人确认后自动注销的时间\n\n⏰ 持续Flood保护（默认关）\n/sustain_flood_on [分钟] [账号] - 开启，到时间自动触发一次 Flood 保护（不填默认 30 分钟，最长 1440 分钟）\n/sustain_flood_off [账号] - 关闭\n\n🔧 自检\n/test - KV 读写测试\n/ping - 机器人是否在线\n\nℹ️ 其他\n/start - 启动机器人\n/help - 显示本帮助\n/usage - 指令用法"
 
-BOT_COMMANDS = [{"command": "start", "description": "启动机器人"}, {"command": "accounts", "description": "账号列表和状态"}, {"command": "remove_account", "description": "删除一个账号"}, {"command": "rename_account", "description": "改账号名字"}, {"command": "status", "description": "整体状态"}, {"command": "security", "description": "安全状态"}, {"command": "devices", "description": "已登录设备"}, {"command": "logs", "description": "最近告警"}, {"command": "login_guard", "description": "反登录防护状态"}, {"command": "flood_status", "description": "已记录的 Flood 状态"}, {"command": "security_check", "description": "检查防护系统配置"}, {"command": "alert_on", "description": "开启安全异常告警"}, {"command": "alert_off", "description": "关闭安全异常告警"}, {"command": "pause_guard", "description": "暂停保护（可加账号和分钟）"}, {"command": "resume_guard", "description": "恢复保护"}, {"command": "clear_alerts", "description": "手动清空最近告警"}, {"command": "clear_flood", "description": "手动清除 Flood 记录"}, {"command": "check_flood", "description": "手动检查 Flood 是否恢复"}, {"command": "set_guard", "description": "设置自动冻结时间（秒）"}, {"command": "set_revoke", "description": "设置自动注销时间（秒）"}, {"command": "sustain_flood_on", "description": "开启持续Flood保护（定时触发）"}, {"command": "sustain_flood_off", "description": "关闭持续Flood保护"}, {"command": "test", "description": "KV 读写测试"}, {"command": "ping", "description": "机器人是否在线"}, {"command": "help", "description": "显示帮助"}]
+BOT_COMMANDS = [{"command": "start", "description": "启动机器人"}, {"command": "help", "description": "显示本帮助"}, {"command": "usage", "description": "指令用法"}, {"command": "accounts", "description": "账号列表和状态"}, {"command": "rename_account", "description": "改账号名字"}, {"command": "change_phone", "description": "迁移记录"}, {"command": "remove_account", "description": "删除一个账号"}, {"command": "status", "description": "整体状态"}, {"command": "security", "description": "安全状态"}, {"command": "devices", "description": "已登录设备"}, {"command": "logs", "description": "最近告警"}, {"command": "login_guard", "description": "防护状态和当前设置"}, {"command": "flood_status", "description": "已记录的状态"}, {"command": "security_check", "description": "防护系统配置"}, {"command": "alert_on", "description": "开启安全异常告警"}, {"command": "alert_off", "description": "关闭安全异常告警"}, {"command": "pause_guard", "description": "暂停保护"}, {"command": "resume_guard", "description": "恢复保护"}, {"command": "clear_alerts", "description": "手动清空最近告警"}, {"command": "clear_flood", "description": "手动清除保护状态"}, {"command": "check_flood", "description": "手动检查保护状态"}, {"command": "set_guard", "description": "设置自动冻结时间（秒）"}, {"command": "set_revoke", "description": "设置自动注销时间（秒）"}, {"command": "sustain_flood_on", "description": "开启持续Flood保护"}, {"command": "sustain_flood_off", "description": "关闭持续Flood保护"}, {"command": "test", "description": "KV 读写测试"}, {"command": "ping", "description": "机器人是否在线"}]
+
+# Per-command usage lines: single source of truth for the inline usage
+# reminders and the /usage command below.
+COMMAND_USAGE = {
+    "/rename_account": "用法：/rename_account [手机号或名字] <新名字>\n例如：/rename_account 0968 小号",
+    "/change_phone": "用法：/change_phone <旧手机号> <新手机号>\n例如：/change_phone +8613800138000 +8613900139000",
+    "/remove_account": "用法：/remove_account <手机号>\n例如：/remove_account +8613800138000",
+    "/status": "用法：/status [账号]\n例如：/status +8613800138000",
+    "/security": "用法：/security [账号]\n例如：/security +8613800138000",
+    "/devices": "用法：/devices [账号]\n例如：/devices +8613800138000",
+    "/logs": "用法：/logs [账号]\n例如：/logs +8613800138000",
+    "/alert_on": "用法：/alert_on [账号]\n例如：/alert_on +8613800138000",
+    "/alert_off": "用法：/alert_off [账号]\n例如：/alert_off +8613800138000",
+    "/pause_guard": ("用法：/pause_guard [账号] [分钟]\n"
+                     "例如：/pause_guard（所有账号一直暂停）\n"
+                     "/pause_guard 60（所有账号暂停 60 分钟）\n"
+                     "/pause_guard +8613800138000 60（只暂停这个账号 60 分钟）\n"
+                     "支持 60、60m、1h 这样的写法，不带单位默认是分钟。\n"
+                     "暂停保护（不填=所有账号一直暂停；填分钟=到点自动恢复）"),
+    "/resume_guard": "用法：/resume_guard [账号]\n例如：/resume_guard +8613800138000",
+    "/clear_alerts": "用法：/clear_alerts [账号]\n例如：/clear_alerts +8613800138000",
+    "/clear_flood": "用法：/clear_flood [账号]\n例如：/clear_flood +8613800138000",
+    "/check_flood": "用法：/check_flood [账号]\n例如：/check_flood +8613800138000",
+    "/login_guard": "用法：/login_guard [账号]\n例如：/login_guard +8613800138000",
+    "/flood_status": "用法：/flood_status [账号]\n例如：/flood_status +8613800138000",
+    "/security_check": "用法：/security_check [账号]\n例如：/security_check +8613800138000",
+    "/set_guard": ("用法：/set_guard <秒> [账号]，换算后是 60–3600 秒。\n"
+                   "例如：/set_guard 300 就是把自动冻结二级密码的时间改成 300 秒。\n"
+                   "支持 300、5m、1h 这样的写法，不带单位默认是秒；不填账号默认改全部账号。"),
+    "/set_revoke": ("用法：/set_revoke <秒> [账号]，换算后是 60–3600 秒。\n"
+                    "例如：/set_revoke 600 就是把自动注销新设备的时间改成 600 秒。\n"
+                    "支持 300、5m、1h 这样的写法，不带单位默认是秒；不填账号默认改全部账号。"),
+    "/sustain_flood_on": ("用法：/sustain_flood_on [分钟] [账号]\n"
+                          "例如：/sustain_flood_on 60（60 分钟后触发一次）\n"
+                          "支持 30、30m、1h 这样的写法，不带单位默认是分钟；不填默认 30 分钟，最长 1440 分钟。"),
+    "/sustain_flood_off": "用法：/sustain_flood_off [账号]\n例如：/sustain_flood_off +8613800138000",
+}
+# Hidden aliases (not in the menu or /help): same usage as the canonical command.
+COMMAND_USAGE["/check"] = COMMAND_USAGE["/status"]
+COMMAND_USAGE["/sessions"] = COMMAND_USAGE["/devices"]
+COMMAND_USAGE["/list"] = COMMAND_USAGE["/devices"]
+COMMAND_USAGE["/alerts"] = COMMAND_USAGE["/logs"]
+COMMAND_USAGE["/clear_logs"] = COMMAND_USAGE["/clear_alerts"]
+
+USAGE_TEXT = (
+    "📖 指令用法\n"
+    "\n"
+    "[账号] 不填时：/set_guard、/set_revoke、/pause_guard 默认改全部账号；/status、/security、/devices、/logs、/security_check 默认看全部账号；其他指令有多个账号会让你选一个。\n"
+    "\n"
+    "👥 账号管理\n"
+    + COMMAND_USAGE["/rename_account"] + "\n"
+    + COMMAND_USAGE["/change_phone"] + "\n"
+    + COMMAND_USAGE["/remove_account"] + "\n"
+    "\n"
+    "📋 状态查询\n"
+    + COMMAND_USAGE["/status"] + "\n"
+    + COMMAND_USAGE["/security"] + "\n"
+    + COMMAND_USAGE["/devices"] + "\n"
+    + COMMAND_USAGE["/logs"] + "\n"
+    "\n"
+    "🛡️ 反登录防护\n"
+    + COMMAND_USAGE["/alert_on"] + "\n"
+    + COMMAND_USAGE["/alert_off"] + "\n"
+    + COMMAND_USAGE["/pause_guard"] + "\n"
+    + COMMAND_USAGE["/resume_guard"] + "\n"
+    + COMMAND_USAGE["/clear_alerts"] + "\n"
+    + COMMAND_USAGE["/clear_flood"] + "\n"
+    + COMMAND_USAGE["/check_flood"] + "\n"
+    "\n"
+    "⏱️ 时间设置\n"
+    + COMMAND_USAGE["/set_guard"] + "\n"
+    + COMMAND_USAGE["/set_revoke"] + "\n"
+    "\n"
+    "⏰ 持续Flood保护\n"
+    + COMMAND_USAGE["/sustain_flood_on"] + "\n"
+    + COMMAND_USAGE["/sustain_flood_off"]
+)
 
 MINIAPP_PAGE_HTML = "<!DOCTYPE html>\n<html lang=\"zh-CN\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>添加账号</title>\n<script src=\"https://telegram.org/js/telegram-web-app.js\"></script>\n<style>\nbody{font-family:system-ui,sans-serif;margin:16px;color:var(--tg-theme-text-color,#222);background:var(--tg-theme-bg-color,#fff)}\nh2{font-size:18px;margin:4px 0 12px}\nlabel{display:block;font-size:13px;margin:10px 0 4px;opacity:.8}\ninput,select{width:100%;box-sizing:border-box;padding:10px;font-size:16px;border:1px solid #bbb;border-radius:8px;background:var(--tg-theme-secondary-bg-color,#f4f4f5);color:inherit}\nbutton{width:100%;padding:12px;margin-top:14px;font-size:16px;border:0;border-radius:8px;background:var(--tg-theme-button-color,#2481cc);color:var(--tg-theme-button-text-color,#fff)}\nbutton.ghost{background:transparent;color:#c0392b;border:1px solid #c0392b}\nbutton.alt{background:transparent;color:var(--tg-theme-button-color,#2481cc);border:1px solid var(--tg-theme-button-color,#2481cc)}\n#msg{margin-top:12px;font-size:14px;white-space:pre-wrap}\n#qrImg{display:block;margin:12px auto;max-width:260px;width:100%}\n.hidden{display:none}\n</style>\n</head>\n<body>\n<h2>添加 Telegram 账号</h2>\n<div id=\"authFail\" class=\"hidden\">身份校验失败，请从机器人里的按钮重新打开本页。</div>\n<div id=\"main\" class=\"hidden\">\n  <label>手机号（带国家区号，可带 + 和空格）</label>\n  <input id=\"phone\" inputmode=\"tel\" placeholder=\"例如 +44 1234 567890\">\n  <label>备注名（可空）</label>\n  <input id=\"name\" placeholder=\"例如 主号\">\n  <div id=\"smsBox\">\n    <button id=\"sendBtn\">发送验证码</button>\n    <label>验证码</label>\n    <input id=\"code\" inputmode=\"numeric\" placeholder=\"输入收到的验证码\">\n    <label>二级密码（没有可不填）</label>\n    <input id=\"password\" type=\"password\" placeholder=\"有二级密码就填，没有留空\">\n    <button id=\"submitBtn\">提交登录</button>\n    <button id=\"resendBtn\" class=\"alt\">重新发送验证码</button>\n  </div>\n  <div id=\"qrBox\">\n    <button id=\"qrBtn\" class=\"alt\">改用扫码登录</button>\n    <div id=\"qrView\" class=\"hidden\">\n      <img id=\"qrImg\" alt=\"登录二维码\">\n      <div id=\"qrState\" style=\"text-align:center;font-size:14px\">等待扫码…</div>\n    </div>\n  </div>\n  <button id=\"cancelBtn\" class=\"ghost\">取消添加</button>\n  <div id=\"msg\"></div>\n</div>\n<script>\nvar session = null, qrTimer = null, watchTimer = null, lastQrImage = null;\nvar needPassword = false, flowKind = \"sms\";\nvar $ = function(id){ return document.getElementById(id); };\nfunction show(text){ $(\"msg\").textContent = text || \"\"; }\nfunction api(path, body){\n  var headers = {\"Content-Type\": \"application/json\"};\n  if (session) headers[\"X-Session\"] = session;\n  return fetch(path, {method: \"POST\", headers: headers,\n    body: JSON.stringify(body || {})}).then(function(r){\n      if (r.status === 403) throw new Error(\"会话已过期，请重新打开本页\");\n      return r.json();\n    }).then(function(res){\n      if (res && res.session) session = res.session;\n      return res;\n    });\n}\nfunction stopQrPoll(){ if (qrTimer){ clearInterval(qrTimer); qrTimer = null; } }\nfunction stopWatch(){ if (watchTimer){ clearInterval(watchTimer); watchTimer = null; } }\nfunction showDone(){\n  stopQrPoll(); stopWatch();\n  $(\"smsBox\").classList.add(\"hidden\"); $(\"qrBox\").classList.add(\"hidden\");\n  show(\"添加成功，账号已开始监控。可以关闭本页。\");\n  if (window.Telegram && Telegram.WebApp) Telegram.WebApp.close();\n}\nfunction flowEnded(res){\n  stopQrPoll(); stopWatch();\n  $(\"qrView\").classList.add(\"hidden\");\n  $(\"smsBox\").classList.remove(\"hidden\"); $(\"qrBox\").classList.remove(\"hidden\");\n  needPassword = false;\n  show((res && (res.detail || res.error)) || \"添加流程已结束，请重新开始。\");\n}\nfunction watchState(){\n  stopWatch();\n  var tries = 0;\n  watchTimer = setInterval(function(){\n    tries += 1;\n    if (tries > 90){ stopWatch(); show(\"等待超时，请看机器人里的消息，或重新打开本页继续。\"); return; }\n    api(\"/api/state\", {}).then(function(res){\n      if (!res.ok) return;\n      var st = res.state;\n      if (st === \"code_sent\"){\n        stopWatch();\n        show(\"验证码已发送：填好验证码（有二级密码的一并填），点「提交登录」。\");\n      } else if (st === \"awaiting_2fa\"){\n        stopWatch();\n        needPassword = true;\n        show(\"这个账号有二级密码，请填写二级密码后点「提交登录」。\");\n      } else if (st === \"password_invalid\"){\n        stopWatch();\n        needPassword = true;\n        show(\"二级密码不对，请重新填写后点「提交登录」。\");\n      } else if (st === \"code_invalid\"){\n        stopWatch();\n        show(\"验证码不对或已过期，请重新输入后点「提交登录」。\");\n      } else if (st === \"done\"){\n        showDone();\n      } else if (st === \"failed\" || st === \"send_failed\" || st === \"flood\"){\n        flowEnded(res);\n      } else if (st === \"cancelled\" || st === \"idle\"){\n        stopWatch();\n      }\n    }).catch(function(){ /* transient errors keep polling */ });\n  }, 1000);\n}\nfunction pollQr(){\n  api(\"/api/qr_status\", {}).then(function(res){\n    if (res.state === \"done\"){ showDone(); return; }\n    if (res.state === \"awaiting_2fa\"){\n      stopQrPoll();\n      needPassword = true;\n      $(\"qrState\").textContent = \"已扫码，这个账号有二级密码\";\n      show(\"请在上面的二级密码框填写后，点「提交登录」。\");\n      watchState();\n      return;\n    }\n    if (!res.ok){ flowEnded(res); return; }\n    if (res.image_b64 && res.image_b64 !== lastQrImage){\n      lastQrImage = res.image_b64;\n      $(\"qrImg\").src = \"data:image/png;base64,\" + res.image_b64;\n      $(\"qrState\").textContent = \"等待扫码…\";\n    }\n  }).catch(function(e){ show(e.message); stopQrPoll(); });\n}\n$(\"sendBtn\").onclick = function(){\n  show(\"正在发送验证码…\");\n  api(\"/api/start\", {phone: $(\"phone\").value, name: $(\"name\").value}).then(function(res){\n    if (!res.ok){ show(res.detail || res.error || \"登记失败\"); return; }\n    if (res.resumed && res.state === \"code_sent\"){\n      show(\"验证码已发送：填好验证码（有二级密码的一并填），点「提交登录」。\");\n      return;\n    }\n    if (res.resumed && res.state === \"code_invalid\"){\n      show(\"验证码不对或已过期，请重新输入后点「提交登录」。\");\n      return;\n    }\n    if (res.resumed && res.state === \"awaiting_2fa\"){\n      needPassword = true;\n      show(\"这个账号有二级密码，请填写二级密码后点「提交登录」。\");\n      return;\n    }\n    if (res.resumed && res.state === \"password_invalid\"){\n      needPassword = true;\n      show(\"二级密码不对，请重新填写后点「提交登录」。\");\n      return;\n    }\n    if (res.resumed && res.state === \"code_received\"){\n      show(\"正在登录…\");\n      watchState();\n      return;\n    }\n    show(\"验证码发送中…\");\n    watchState();\n  }).catch(function(e){ show(e.message); });\n};\n$(\"resendBtn\").onclick = function(){\n  api(\"/api/send_code\", {}).then(function(res){\n    if (!res.ok){ show(res.detail || res.error || \"发送失败\"); return; }\n    needPassword = false;\n    $(\"code\").value = \"\";\n    show(\"验证码重新发送中…\");\n    watchState();\n  }).catch(function(e){ show(e.message); });\n};\n$(\"submitBtn\").onclick = function(){\n  if (needPassword){\n    api(\"/api/submit_password\", {password: $(\"password\").value}).then(function(res){\n      if (!res.ok){ show(res.detail || res.error || \"提交失败\"); return; }\n      show(\"正在验证…\");\n      watchState();\n    }).catch(function(e){ show(e.message); });\n    return;\n  }\n  if (flowKind === \"qr\"){\n    show(\"先扫码，扫完如果账号有二级密码，这里会提示你填。\");\n    return;\n  }\n  api(\"/api/submit_code\", {code: $(\"code\").value, password: $(\"password\").value}).then(function(res){\n    if (!res.ok){ show(res.detail || res.error || \"提交失败\"); return; }\n    show(\"正在登录…\");\n    watchState();\n  }).catch(function(e){ show(e.message); });\n};\n$(\"qrBtn\").onclick = function(){\n  api(\"/api/qr_start\", {phone: $(\"phone\").value, name: $(\"name\").value}).then(function(res){\n    if (!res.ok){ show(res.detail || res.error || \"二维码生成失败\"); return; }\n    flowKind = \"qr\";\n    lastQrImage = null;\n    $(\"qrImg\").removeAttribute(\"src\");\n    $(\"qrView\").classList.remove(\"hidden\");\n    $(\"qrState\").textContent = \"二维码生成中…\";\n    show(\"\");\n    stopQrPoll();\n    qrTimer = setInterval(pollQr, 3000);\n    pollQr();\n  }).catch(function(e){ show(e.message); });\n};\n$(\"cancelBtn\").onclick = function(){\n  stopQrPoll(); stopWatch();\n  api(\"/api/cancel\", {}).then(function(){\n    $(\"qrView\").classList.add(\"hidden\");\n    $(\"smsBox\").classList.remove(\"hidden\"); $(\"qrBox\").classList.remove(\"hidden\");\n    needPassword = false; flowKind = \"sms\";\n    show(\"已取消添加。\");\n  }).catch(function(e){ show(e.message); });\n};\n(function init(){\n  var tg = window.Telegram && Telegram.WebApp;\n  if (tg) tg.ready();\n  fetch(\"/api/auth\", {method: \"POST\", headers: {\"Content-Type\": \"application/json\"},\n    body: JSON.stringify({init_data: tg ? tg.initData : \"\"})}).then(function(r){\n      if (!r.ok) throw new Error(\"auth\");\n      return r.json();\n    }).then(function(res){\n      session = res.session;\n      $(\"main\").classList.remove(\"hidden\");\n    }).catch(function(){\n      $(\"authFail\").classList.remove(\"hidden\");\n    });\n})();\n</script>\n</body>\n</html>\n"
 
@@ -180,6 +260,62 @@ def _js_number(s):
         return float(txt)
     except ValueError:
         return None
+
+
+_DURATION_RE = re.compile(r"^\s*(\d+(?:\.\d+)?)\s*([smhdSMHD]?)\s*$")
+
+
+def _parse_duration_seconds(text, default_unit):
+    """Shared duration parser: '300' / '300s' / '5m' / '1h' / '1d' ->
+    seconds (float), or None when unparsable. A bare number uses
+    default_unit; the unit is case-insensitive; surrounding spaces
+    are allowed. Same rules as the panel's parse_duration_to_seconds."""
+    if text is None:
+        return None
+    m = _DURATION_RE.match(str(text))
+    if not m:
+        return None
+    try:
+        value = float(m.group(1))
+    except ValueError:
+        return None
+    unit = (m.group(2) or default_unit).lower()
+    mult = {"s": 1, "m": 60, "h": 3600, "d": 86400}[unit]
+    seconds = value * mult
+    if seconds < 0:
+        return None
+    return seconds
+
+
+def parse_duration_to_seconds(text):
+    """'300' / '300s' / '5m' / '1h' / '1d' -> seconds (int), or None
+    when unparsable. A bare number defaults to seconds; the unit is
+    case-insensitive. Same rules as the panel's parse_duration_to_seconds."""
+    seconds = _parse_duration_seconds(text, "s")
+    if seconds is None or seconds != int(seconds):
+        return None
+    return int(seconds)
+
+
+def parse_duration_to_minutes(text):
+    """'60' / '60m' / '1h' / '90s' -> minutes (int), or None when
+    unparsable. A bare number defaults to minutes; the unit is
+    case-insensitive. Seconds are rounded UP to whole minutes, so a
+    pause or sustain is never shorter than the duration asked for."""
+    seconds = _parse_duration_seconds(text, "m")
+    if seconds is None:
+        return None
+    return math.ceil(seconds / 60)
+
+
+def _looks_like_duration(s):
+    """A token that starts like a duration ('5x', '1h30m', '-5m') but
+    failed to parse — the caller should answer with usage instead of
+    treating it as an account name."""
+    if s is None:
+        return False
+    t = str(s).strip()
+    return bool(re.match(r"^[+-]?\d", t) and re.search(r"[a-zA-Z]", t))
 
 
 def normalize_phone(s):
@@ -701,7 +837,7 @@ class _Store:
                 return tail[0]
         return None
 
-    async def resolve_account_arg(self, args):
+    async def resolve_account_arg(self, args, cmd=None):
         accounts = await self.get_accounts()
         if not accounts:
             return {"none": True, "accounts": accounts}
@@ -712,9 +848,12 @@ class _Store:
         found = self.find_account(accounts, args[0]) or self.find_account(accounts, " ".join(args))
         if found:
             return {"account": found, "accounts": accounts}
-        return {"error": f"没找到账号「{' '.join(args)}」，发 /accounts 看看已有的账号。", "accounts": accounts}
+        err = f"没找到账号「{' '.join(args)}」，发 /accounts 看看已有的账号。"
+        if cmd and cmd in COMMAND_USAGE:
+            err += "\n" + COMMAND_USAGE[cmd]
+        return {"error": err, "accounts": accounts}
 
-    async def resolve_view_targets(self, args):
+    async def resolve_view_targets(self, args, cmd=None):
         accounts = await self.get_accounts()
         if not accounts:
             return {"none": True, "accounts": accounts}
@@ -723,7 +862,10 @@ class _Store:
         found = self.find_account(accounts, args[0]) or self.find_account(accounts, " ".join(args))
         if found:
             return {"targets": [found], "accounts": accounts}
-        return {"error": f"没找到账号「{' '.join(args)}」，发 /accounts 看看已有的账号。", "accounts": accounts}
+        err = f"没找到账号「{' '.join(args)}」，发 /accounts 看看已有的账号。"
+        if cmd and cmd in COMMAND_USAGE:
+            err += "\n" + COMMAND_USAGE[cmd]
+        return {"error": err, "accounts": accounts}
 
     # -- settings ----------------------------------------------------------
     async def get_settings(self, phone):
@@ -1458,6 +1600,8 @@ class Bot:
                 True)
         if cmd == "/help":
             return await self.send_message(chat_id, HELP_TEXT, True)
+        if cmd == "/usage":
+            return await self.send_message(chat_id, USAGE_TEXT, True)
         if cmd == "/ping":
             return await self.send_message(chat_id, "🏓 在线。面板、长轮询、本地存储都正常。")
         if cmd == "/test":
@@ -1517,7 +1661,7 @@ class Bot:
             accounts = await self.store.get_accounts()
             acct = next((a for a in accounts if a.get("phone") == phone), None)
             if not acct:
-                return await self.send_message(chat_id, f"没找到账号 {display_phone(phone)}，发 /accounts 看看已有的账号。", True)
+                return await self.send_message(chat_id, f"没找到账号 {display_phone(phone)}，发 /accounts 看看已有的账号。\n{COMMAND_USAGE['/remove_account']}", True)
             if len(args) < 2 or args[1] != "确认":
                 await self.store.put_pending_removal({"phone": phone, "at": _now_ms()})
                 return await self.send_message(
@@ -1538,7 +1682,7 @@ class Bot:
                 chat_id, f"✅ 已删除账号 {account_label(acct)}（{display_phone(phone)}）的全部记录，监控端会随后删掉它的会话文件。", True)
 
         if cmd in ("/security", "/status", "/check"):
-            res = await self.store.resolve_view_targets(args)
+            res = await self.store.resolve_view_targets(args, cmd)
             if res.get("none"):
                 return await self.send_message(chat_id, "👥 还没有账号。点下面的「➕ 添加账号」按钮添加第一个账号。", True)
             if res.get("error"):
@@ -1568,7 +1712,7 @@ class Bot:
                 out += f"\n新设备登录时先发告警，{s['revokeSec']} 秒内没回复自动注销，不用手动盯着。"
             return await self.send_message(chat_id, out, True)
         if cmd in ("/devices", "/sessions", "/list"):
-            res = await self.store.resolve_view_targets(args)
+            res = await self.store.resolve_view_targets(args, cmd)
             if res.get("none"):
                 return await self.send_message(chat_id, "👥 还没有账号。点下面的「➕ 添加账号」按钮添加第一个账号。", True)
             if res.get("error"):
@@ -1597,7 +1741,7 @@ class Bot:
                             "也可以在 Telegram 设置 → 设备里直接查看当前登录设备。\n\n")
             return await self.send_message(chat_id, out.strip(), True)
         if cmd in ("/logs", "/alerts"):
-            res = await self.store.resolve_view_targets(args)
+            res = await self.store.resolve_view_targets(args, cmd)
             if res.get("none"):
                 return await self.send_message(chat_id, "👥 还没有账号。点下面的「➕ 添加账号」按钮添加第一个账号。", True)
             if res.get("error"):
@@ -1614,9 +1758,21 @@ class Bot:
                 out += "\n".join(lines) + "\n\n"
             return await self.send_message(chat_id, out.strip(), True)
         if cmd == "/sustain_flood_on":
-            minutes_arg = next((a for a in args if re.fullmatch(r"\d+", a) and int(a) <= SUSTAIN_MAX_MIN), None)
-            rest = [a for a in args if a != minutes_arg]
-            res = await self.store.resolve_account_arg(rest)
+            minutes = None
+            minutes_arg = None
+            rest = []
+            for a in args:
+                if minutes is None:
+                    parsed = parse_duration_to_minutes(a)
+                    if parsed is not None:
+                        minutes = parsed
+                        minutes_arg = a
+                        continue
+                    if _looks_like_duration(a):
+                        # 像时长但解析失败（比如 5x、1h30m）：回用法，不当成账号。
+                        return await self.send_message(chat_id, COMMAND_USAGE[cmd], True)
+                rest.append(a)
+            res = await self.store.resolve_account_arg(rest, cmd)
             if res.get("none"):
                 return await self.send_message(chat_id, "👥 还没有账号。点下面的「➕ 添加账号」按钮添加第一个账号。", True)
             if res.get("error"):
@@ -1634,9 +1790,8 @@ class Bot:
                 return await self.send_message(
                     chat_id, f"🌊 持续Flood保护\n\n【{account_label(acct)}】\n{state}\n\n{hint}",
                     True, sustain_picker_keyboard(acct.get("phone"), s))
-            minutes = int(minutes_arg)
-            if minutes < 1:
-                return await self.send_message(chat_id, f"⏰ 时间要在 1–{SUSTAIN_MAX_MIN} 分钟之间（默认 30 分钟）。", True)
+            if minutes < 1 or minutes > SUSTAIN_MAX_MIN:
+                return await self.send_message(chat_id, f"⏰ 时间要在 1–{SUSTAIN_MAX_MIN} 分钟之间（默认 30 分钟）。\n{COMMAND_USAGE[cmd]}", True)
             s = await self.store.set_sustain(acct.get("phone"), minutes)
             self._wake("")
             return await self.send_message(
@@ -1644,7 +1799,7 @@ class Bot:
                 f"✅ 持续Flood保护已开启【{account_label(acct)}】\n{minutes} 分钟后（{fmt_time(s['trigger_at'])}）自动触发一次 Flood 保护。\n\n下面可以改成循环（每隔 {minutes} 分钟触发一次不停）或指定次数；不选就是只触发一次，到时间自动关闭；随时用 /sustain_flood_off [账号] 取消。",
                 True, sustain_picker_keyboard(acct.get("phone"), s))
         if cmd == "/sustain_flood_off":
-            res = await self.store.resolve_account_arg(args)
+            res = await self.store.resolve_account_arg(args, cmd)
             if res.get("none"):
                 return await self.send_message(chat_id, "👥 还没有账号。点下面的「➕ 添加账号」按钮添加第一个账号。", True)
             if res.get("error"):
@@ -1663,7 +1818,7 @@ class Bot:
             new_name = args[-1].strip()
             if not new_name or len(new_name) > 20 or re.fullmatch(r"\d+", new_name):
                 return await self.send_message(chat_id, "新名字不能为空、不要超过 20 个字、不能是纯数字。\n用法：/rename_account [手机号或名字] <新名字>", True)
-            res = await self.store.resolve_account_arg(args[:-1])
+            res = await self.store.resolve_account_arg(args[:-1], cmd)
             if res.get("none"):
                 return await self.send_message(chat_id, "👥 还没有账号。点下面的「➕ 添加账号」按钮添加第一个账号。", True)
             if res.get("error"):
@@ -1698,7 +1853,7 @@ class Bot:
             accounts = await self.store.get_accounts()
             acct = next((a for a in accounts if a.get("phone") == old_phone), None)
             if not acct:
-                return await self.send_message(chat_id, f"没找到账号 {display_phone(old_phone)}，发 /accounts 看看已有的账号。", True)
+                return await self.send_message(chat_id, f"没找到账号 {display_phone(old_phone)}，发 /accounts 看看已有的账号。\n{COMMAND_USAGE['/change_phone']}", True)
             if next((a for a in accounts if a.get("phone") == new_phone), None):
                 return await self.send_message(chat_id, f"新号码 {display_phone(new_phone)} 已经是一个已注册账号了，不能迁过去。", True)
             moved = await self.migrate_account_data(old_phone, new_phone)
@@ -1715,7 +1870,7 @@ class Bot:
                 True)
 
         if cmd == "/login_guard":
-            res = await self.store.resolve_account_arg(args)
+            res = await self.store.resolve_account_arg(args, cmd)
             if res.get("none"):
                 return await self.send_message(chat_id, "👥 还没有账号。点下面的「➕ 添加账号」按钮添加第一个账号。", True)
             if res.get("error"):
@@ -1741,7 +1896,7 @@ class Bot:
             out += "\n改时间：/set_guard <秒> [账号] 改自动冻结时间，/set_revoke <秒> [账号] 改自动注销时间（60–3600 秒，改完马上生效）。"
             return await self.send_message(chat_id, out, True)
         if cmd == "/flood_status":
-            res = await self.store.resolve_account_arg(args)
+            res = await self.store.resolve_account_arg(args, cmd)
             if res.get("none"):
                 return await self.send_message(chat_id, "👥 还没有账号。点下面的「➕ 添加账号」按钮添加第一个账号。", True)
             if res.get("error"):
@@ -1788,7 +1943,7 @@ class Bot:
                 out += "\n恢复时间按 24 小时内触发次数估算（前 3 次 1 小时，第 4 次 6 小时，第 5 次起 24 小时）；已登录的设备不受影响。"
             return await self.send_message(chat_id, out, True)
         if cmd == "/security_check":
-            res = await self.store.resolve_view_targets(args)
+            res = await self.store.resolve_view_targets(args, cmd)
             if res.get("none"):
                 return await self.send_message(chat_id, "👥 还没有账号。点下面的「➕ 添加账号」按钮添加第一个账号。", True)
             if res.get("error"):
@@ -1825,7 +1980,7 @@ class Bot:
             out += "\n这是防护系统自己的检查。账号本身的二级密码、恢复邮箱机器人看不到，请在 Telegram 设置 → 隐私 → 两步验证里自己确认。"
             return await self.send_message(chat_id, out, True)
         if cmd in ("/alert_on", "/alert_off"):
-            res = await self.store.resolve_account_arg(args)
+            res = await self.store.resolve_account_arg(args, cmd)
             if res.get("none"):
                 return await self.send_message(chat_id, "👥 还没有账号。点下面的「➕ 添加账号」按钮添加第一个账号。", True)
             if res.get("error"):
@@ -1847,30 +2002,34 @@ class Bot:
             accounts = await self.store.get_accounts()
             if not accounts:
                 return await self.send_message(chat_id, "👥 还没有账号。点下面的「➕ 添加账号」按钮添加第一个账号。", True)
-            usage = ("用法：/pause_guard [账号] [分钟]\n例如：/pause_guard（所有账号一直暂停）\n"
-                     "/pause_guard 60（所有账号暂停 60 分钟）\n/pause_guard +8613800138000 60（只暂停这个账号 60 分钟）")
+            usage = COMMAND_USAGE["/pause_guard"]
             targets = accounts
             minutes = None
             if len(args) == 1:
                 found = self.store.find_account(accounts, args[0])
                 if found:
                     targets = [found]
-                elif re.fullmatch(r"\d+", args[0]):
-                    minutes = int(args[0])
                 else:
-                    return await self.send_message(chat_id, f"没找到账号「{args[0]}」，发 /accounts 看看已有的账号。", True)
+                    parsed = parse_duration_to_minutes(args[0])
+                    if parsed is not None:
+                        minutes = parsed
+                    elif _looks_like_duration(args[0]):
+                        return await self.send_message(chat_id, usage, True)
+                    else:
+                        return await self.send_message(chat_id, f"没找到账号「{args[0]}」，发 /accounts 看看已有的账号。\n{usage}", True)
             elif len(args) == 2:
                 found = self.store.find_account(accounts, args[0])
                 if not found:
-                    return await self.send_message(chat_id, f"没找到账号「{args[0]}」，发 /accounts 看看已有的账号。", True)
+                    return await self.send_message(chat_id, f"没找到账号「{args[0]}」，发 /accounts 看看已有的账号。\n{usage}", True)
                 targets = [found]
-                if not re.fullmatch(r"\d+", args[1]):
+                parsed = parse_duration_to_minutes(args[1])
+                if parsed is None:
                     return await self.send_message(chat_id, usage, True)
-                minutes = int(args[1])
+                minutes = parsed
             elif len(args) > 2:
                 return await self.send_message(chat_id, usage, True)
             if minutes is not None and (minutes < 1 or minutes > 10080):
-                return await self.send_message(chat_id, "分钟数要在 1–10080 之间（最长 7 天）。不填分钟就是一直暂停，手动 /resume_guard 恢复。", True)
+                return await self.send_message(chat_id, "分钟数要在 1–10080 之间（最长 7 天）。不填分钟就是一直暂停，手动 /resume_guard 恢复。\n" + usage, True)
             pause_until = -1 if minutes is None else _now_ms() + minutes * 60000
             for acct in targets:
                 settings = await self.store.get_settings(acct.get("phone"))
@@ -1892,7 +2051,7 @@ class Bot:
             if args:
                 found = self.store.find_account(accounts, args[0]) or self.store.find_account(accounts, " ".join(args))
                 if not found:
-                    return await self.send_message(chat_id, f"没找到账号「{' '.join(args)}」，发 /accounts 看看已有的账号。", True)
+                    return await self.send_message(chat_id, f"没找到账号「{' '.join(args)}」，发 /accounts 看看已有的账号。\n{COMMAND_USAGE['/resume_guard']}", True)
                 targets = [found]
             for acct in targets:
                 settings = await self.store.get_settings(acct.get("phone"))
@@ -1902,7 +2061,7 @@ class Bot:
             who = f"账号【{account_label(targets[0])}】" if len(targets) == 1 else "所有账号"
             return await self.send_message(chat_id, f"▶️ 已恢复{who}的保护。", True)
         if cmd in ("/clear_alerts", "/clear_logs"):
-            res = await self.store.resolve_account_arg(args)
+            res = await self.store.resolve_account_arg(args, cmd)
             if res.get("none"):
                 return await self.send_message(chat_id, "👥 还没有账号。点下面的「➕ 添加账号」按钮添加第一个账号。", True)
             if res.get("error"):
@@ -1918,7 +2077,7 @@ class Bot:
                 return await self.send_message(chat_id, f"✅ 已手动清空账号【{account_label(res['account'])}】的最近告警，共清掉 {n} 条。", True)
             return await self.send_message(chat_id, f"📋 账号【{account_label(res['account'])}】最近没有告警记录，不用清空。", True)
         if cmd == "/clear_flood":
-            res = await self.store.resolve_account_arg(args)
+            res = await self.store.resolve_account_arg(args, cmd)
             if res.get("none"):
                 return await self.send_message(chat_id, "👥 还没有账号。点下面的「➕ 添加账号」按钮添加第一个账号。", True)
             if res.get("error"):
@@ -1933,7 +2092,7 @@ class Bot:
                 return await self.send_message(chat_id, f"✅ 已手动清除账号【{account_label(res['account'])}】的 Flood 记录，面板将显示未触发。", True)
             return await self.send_message(chat_id, f"📋 账号【{account_label(res['account'])}】没有已记录的 Flood，不用清除。", True)
         if cmd == "/check_flood":
-            res = await self.store.resolve_account_arg(args)
+            res = await self.store.resolve_account_arg(args, cmd)
             if res.get("none"):
                 return await self.send_message(chat_id, "👥 还没有账号。点下面的「➕ 添加账号」按钮添加第一个账号。", True)
             if res.get("error"):
@@ -1955,34 +2114,48 @@ class Bot:
             seconds = None
             rest = []
             for a in args:
-                n = _js_number(a)
-                if seconds is None and n is not None and float(n).is_integer():
-                    seconds = int(n)
-                else:
-                    rest.append(a)
+                if seconds is None:
+                    parsed = parse_duration_to_seconds(a)
+                    if parsed is not None:
+                        seconds = parsed
+                        continue
+                    if _looks_like_duration(a):
+                        # 像时长但解析失败（比如 5x、1h30m）：回用法，不当成账号。
+                        return await self.send_message(chat_id, COMMAND_USAGE[cmd], True)
+                rest.append(a)
             if seconds is None or seconds < 60 or seconds > 3600:
-                which = "自动冻结二级密码" if cmd == "/set_guard" else "自动注销新设备"
+                return await self.send_message(chat_id, COMMAND_USAGE[cmd], True)
+            accounts = await self.store.get_accounts()
+            if not accounts:
+                return await self.send_message(chat_id, "👥 还没有账号。点下面的「➕ 添加账号」按钮添加第一个账号。", True)
+            if not rest:
+                # 不填账号：默认改全部账号，不弹选账号的提示。
+                targets = accounts
+            else:
+                res = await self.store.resolve_account_arg(rest, cmd)
+                if res.get("error"):
+                    return await self.send_message(chat_id, res["error"], True)
+                targets = [res["account"]]
+            which = "验证码无人确认后自动冻结二级密码" if cmd == "/set_guard" else "新设备无人确认后自动注销"
+            key = "auto_code_after" if cmd == "/set_guard" else "auto_revoke_after"
+            lines = []
+            first_settings = None
+            for acct in targets:
+                settings = await self.store.get_settings(acct.get("phone"))
+                settings[key] = seconds
+                await self.store.save_settings(acct.get("phone"), settings)
+                if first_settings is None:
+                    first_settings = settings
+                lines.append(f"【{account_label(acct)}】冻结 {settings['auto_code_after']} 秒，注销 {settings['auto_revoke_after']} 秒")
+            self._wake("")
+            if not rest:
                 return await self.send_message(
                     chat_id,
-                    f"用法：{cmd} <秒> [账号]，秒是 60–3600 的整数。\n例如：{cmd} 300 就是把{which}的时间改成 300 秒。",
+                    f"✅ 已设置：全部 {len(targets)} 个账号{which}的时间改成 {seconds} 秒，已生效。\n当前设置：\n" + "\n".join(lines),
                     True)
-            res = await self.store.resolve_account_arg(rest)
-            if res.get("none"):
-                return await self.send_message(chat_id, "👥 还没有账号。点下面的「➕ 添加账号」按钮添加第一个账号。", True)
-            if res.get("error"):
-                return await self.send_message(chat_id, res["error"], True)
-            if res.get("needChoice"):
-                return await self.send_choice_prompt(
-                    chat_id, res["accounts"], f"{cmd} {seconds} <手机号或名字>",
-                    lambda a: f"{cmd} {seconds} {a.get('phone')}")
-            settings = await self.store.get_settings(res["account"].get("phone"))
-            settings["auto_code_after" if cmd == "/set_guard" else "auto_revoke_after"] = seconds
-            await self.store.save_settings(res["account"].get("phone"), settings)
-            self._wake("")
-            which = "验证码无人确认后自动冻结二级密码" if cmd == "/set_guard" else "新设备无人确认后自动注销"
             return await self.send_message(
                 chat_id,
-                f"✅ 已设置：账号【{account_label(res['account'])}】{which}的时间改成 {seconds} 秒，已生效。\n当前设置：冻结 {settings['auto_code_after']} 秒，注销 {settings['auto_revoke_after']} 秒。",
+                f"✅ 已设置：账号【{account_label(targets[0])}】{which}的时间改成 {seconds} 秒，已生效。\n当前设置：冻结 {first_settings['auto_code_after']} 秒，注销 {first_settings['auto_revoke_after']} 秒。",
                 True)
         # Unknown text / command from the owner: one short hint only, never the full help text.
         return await self.send_message(chat_id, "没这个指令，点左下角菜单或发 /help 看看。", True)

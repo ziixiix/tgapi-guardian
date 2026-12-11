@@ -116,30 +116,33 @@ docker run -d --name tgapi-guardian -p 8000:8000 \
 
 | 命令 | 说明 |
 | --- | --- |
-| `/status` | 看账号、会话和 Flood 状态 |
-| `/devices` | 看设备列表 |
-| `/logs` | 看最近的提醒记录 |
-| `/login_guard` | 看登录保护和持续 Flood 保护的状态 |
-| `/flood_status` | 看 Flood 状态和预计恢复时间 |
-| `/security_check` | 安全自检 |
-| `/accounts` | 账号列表 |
-| `/change_phone <旧手机号> <新手机号>` | 在 Telegram 换了号码后，把记录迁到新号码 |
-| `/rename_account [手机号或名字] <新名字>` | 改机器人里显示的账号名字 |
-| `/remove_account <手机号>` | 删除一个账号（要确认两次） |
-| `/set_guard <秒>` | 验证码提醒后多久无操作自动冻结二级密码（60–3600 秒） |
-| `/set_revoke <秒>` | 新设备提醒后多久无操作自动注销（60–3600 秒） |
-| `/alert_on [账号]` / `/alert_off [账号]` | 开 / 关提醒弹窗（只关弹窗，保护照常运行） |
-| `/pause_guard [账号] [分钟]` | 暂停保护（不填 = 所有账号一直暂停；填分钟 = 到点自动恢复） |
-| `/resume_guard [账号]` | 恢复保护 |
-| `/clear_alerts [账号]` | 清空提醒记录 |
-| `/clear_flood [账号]` | 手动清除一条 Flood 记录 |
-| `/check_flood [账号]` | 手动探测 Flood 是不是已经解除了（可能会收到一次验证码，忽略即可） |
-| `/sustain_flood_on [分钟] [账号]` | 开启持续 Flood 保护（默认 30 分钟，最长 1440 分钟） |
-| `/sustain_flood_off [账号]` | 关闭持续 Flood 保护 |
-| `/test` | 存储读写测试 |
-| `/ping` | 机器人是否在线 |
 | `/start` | 启动机器人 |
-| `/help` | 帮助 |
+| `/help` | 显示本帮助 |
+| `/usage` | 指令用法 |
+| `/accounts` | 账号列表和状态 |
+| `/rename_account [手机号或名字] <新名字>` | 改账号名字 |
+| `/change_phone <旧手机号> <新手机号>` | 迁移记录 |
+| `/remove_account <手机号>` | 删除一个账号 |
+| `/status` | 整体状态 |
+| `/security` | 安全状态 |
+| `/devices` | 已登录设备 |
+| `/logs` | 最近告警 |
+| `/login_guard` | 防护状态和当前设置 |
+| `/flood_status` | 已记录的状态 |
+| `/security_check` | 防护系统配置 |
+| `/alert_on [账号]` | 开启安全异常告警 |
+| `/alert_off [账号]` | 关闭安全异常告警 |
+| `/pause_guard [账号] [分钟]` | 暂停保护 |
+| `/resume_guard [账号]` | 恢复保护 |
+| `/clear_alerts [账号]` | 手动清空最近告警 |
+| `/clear_flood [账号]` | 手动清除保护状态 |
+| `/check_flood [账号]` | 手动检查保护状态 |
+| `/set_guard <秒> [账号]` | 验证码无人确认后自动冻结二级密码的时间 |
+| `/set_revoke <秒> [账号]` | 新设备无人确认后自动注销的时间 |
+| `/sustain_flood_on [分钟] [账号]` | 开启，到时间自动触发一次 Flood 保护（不填默认 30 分钟，最长 1440 分钟） |
+| `/sustain_flood_off [账号]` | 关闭 |
+| `/test` | KV 读写测试 |
+| `/ping` | 机器人是否在线 |
 
 ### 7. Mini App 设置（可选）
 
