@@ -377,6 +377,9 @@ class Acct:
     def __init__(self, phone: str, name: str = ""):
         self.phone = phone
         self.name = name or ""
+        # TGID that started onboarding this account (0 = owner);
+        # handed to the panel meta as added_by on _finish_onboard.
+        self.added_by = 0
         self.client = None  # TelegramClient once connected
         self.authorized = False
         # Temp session base for onboarding (a brand-new account has no
@@ -463,6 +466,83 @@ def send_bot_alert(text: str, acct: Acct = None) -> None:
     BACKEND.send_bot_alert(text, label=label)
 
 
+def _account_added_by(phone: str) -> int:
+    """added_by from the panel meta for a phone (0 = owner/legacy)."""
+    try:
+        for name in os.listdir(_GUARDIAN_DIR):
+            if not name.endswith(".meta.json"):
+                continue
+            try:
+                with open(os.path.join(_GUARDIAN_DIR, name), "r",
+                          encoding="utf-8") as fh:
+                    meta = json.load(fh)
+            except Exception:
+                continue
+            digits = "".join(ch for ch in str(meta.get("phone", "") or "")
+                             if ch.isdigit())
+            if digits and digits == "".join(
+                    ch for ch in str(phone or "") if ch.isdigit()):
+                try:
+                    return int(meta.get("added_by") or 0)
+                except (TypeError, ValueError):
+                    return 0
+    except Exception:
+        pass
+    return 0
+
+
+def _push_sub_visible(sub, phone: str) -> bool:
+    """授权 scope check for one push subscription vs an account:
+    owner/password (tgid 0 or OWNER_ID) and "all"-scope subscribers
+    hear everything; "own"-scope only accounts they added. Legacy
+    subscriptions without a tgid count as the owner's."""
+    try:
+        tgid = int((sub or {}).get("tgid") or 0)
+    except (TypeError, ValueError):
+        tgid = 0
+    if not tgid:
+        return True
+    owner = ""
+    try:
+        if BACKEND is not None and getattr(BACKEND, "bot", None) is not None:
+            owner = BACKEND.bot.owner_id or ""
+    except Exception:
+        owner = ""
+    if not owner:
+        owner = os.environ.get("OWNER_ID", "") or ""
+    try:
+        if tgid == int(str(owner).strip()):
+            return True
+    except (TypeError, ValueError):
+        pass
+    scope = None
+    try:
+        with open(os.path.join(_GUARDIAN_DIR, "panel_admins.json"), "r",
+                  encoding="utf-8") as fh:
+            data = json.load(fh)
+    except Exception:
+        data = []
+    if isinstance(data, list):
+        for value in data:
+            entry_scope = "all"
+            if isinstance(value, dict):
+                entry_scope = str(value.get("scope", "own") or "own").lower()
+                if entry_scope not in ("own", "all"):
+                    entry_scope = "own"
+                value = value.get("tgid")
+            try:
+                if int(value) == tgid:
+                    scope = entry_scope
+                    break
+            except (TypeError, ValueError):
+                continue
+    if scope == "all":
+        return True
+    if scope != "own":
+        return False
+    return _account_added_by(phone) == tgid
+
+
 def send_push_alert(kind: str, acct: Acct = None) -> None:
     """Phone push mirroring the bot alert for the three event classes
     (new code / new device / flood trigger). Bodies are fixed strings
@@ -481,7 +561,11 @@ def send_push_alert(kind: str, acct: Acct = None) -> None:
     text = f"{label}：{body}" if label else body
     try:
         import push as push_mod
-        push_mod.send_push("TG守护", text, tag="guard-" + kind, url="/admin/guard")
+        phone = acct.phone if acct is not None else ""
+        push_mod.send_push(
+            "TG守护", text, tag="guard-" + kind, url="/admin/guard",
+            _filter=(lambda sub, ph=phone: _push_sub_visible(sub, ph))
+            if phone else None)
     except Exception:
         pass
 
@@ -2355,6 +2439,7 @@ async def _finish_onboard(acct: Acct) -> None:
             account_id = await _maybe_await(ONBOARD_SAVE(
                 acct.phone, acct.name, tmp_base, api_id, api_hash,
                 getattr(acct, "device", None),
+                added_by=getattr(acct, "added_by", 0),
             ))
         except Exception as exc:  # noqa: BLE001
             log.error("[%s] Handing the onboarded session to the panel failed: %s", acct.phone, exc)
@@ -2474,6 +2559,11 @@ async def process_onboard(data: dict) -> None:
         if acct is None:
             acct = Acct(phone, str(item.get("name", "") or ""))
             ACCOUNTS[phone] = acct
+        try:
+            if int(item.get("added_by") or 0):
+                acct.added_by = int(item.get("added_by"))
+        except (TypeError, ValueError):
+            pass
         _seq = item.get("submit_seq")
         acct.onboard_submit_seq = _seq if isinstance(_seq, int) else None
         mode = str(item.get("mode", "") or "")

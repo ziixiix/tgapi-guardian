@@ -124,9 +124,9 @@ MINIAPP_RESULT_TTL_MS = 10 * 60 * 1000
 MINIAPP_QR_FRESH_MS = 120 * 1000
 START_NO_ACCOUNTS = "✅ TG Guardian 已启动，监控正在运行。\n\n👥 还没有账号。点下面的「➕ 添加账号」按钮添加第一个账号。"
 
-HELP_TEXT = "🛡️ TG Guardian（多账号）\n\n👥 账号管理\n/accounts - 账号列表和状态\n/rename_account - 改账号名字\n/change_phone - 迁移记录\n/remove_account - 删除一个账号\n\n📋 状态查询\n/status - 整体状态\n/security - 安全状态\n/devices - 已登录设备\n/logs - 最近告警\n\n🛡️ 反登录防护\n/login_guard - 防护状态和当前设置\n/flood_status - 已记录的状态\n/security_check - 防护系统配置\n/alert_on - 开启安全异常告警\n/alert_off - 关闭安全异常告警\n/pause_guard - 暂停保护\n/resume_guard - 恢复保护\n/clear_alerts - 手动清空最近告警\n/clear_flood - 手动清除保护状态\n/check_flood - 手动检查保护状态\n\n⏱️ 时间设置（60–3600 秒，改完马上生效）\n/set_guard <秒> [账号] - 验证码无人确认后自动冻结二级密码的时间\n/set_revoke <秒> [账号] - 新设备无人确认后自动注销的时间\n\n⏰ 持续Flood保护（默认关）\n/sustain_flood_on [分钟] [账号] - 开启，到时间自动触发一次 Flood 保护（不填默认 30 分钟，最长 1440 分钟）\n/sustain_flood_off [账号] - 关闭\n\n🔧 自检\n/ping - 机器人是否在线\n\nℹ️ 其他\n/start - 启动机器人\n/help - 显示本帮助\n/usage - 指令用法"
+HELP_TEXT = "🛡️ TG Guardian（多账号）\n\n👥 账号管理\n/accounts - 账号列表和状态\n/rename_account - 改账号名字\n/change_phone - 迁移记录\n/remove_account - 删除一个账号\n\n📋 状态查询\n/status - 整体状态\n/devices - 已登录设备\n/logs - 最近告警\n\n🛡️ 反登录防护\n/login_guard - 防护状态和当前设置\n/flood_status - 已记录的状态\n/security_check - 防护系统配置\n/alert_on - 开启安全异常告警\n/alert_off - 关闭安全异常告警\n/pause_guard - 暂停保护\n/resume_guard - 恢复保护\n/clear_alerts - 手动清空最近告警\n/clear_flood - 手动清除保护状态\n/check_flood - 手动检查保护状态\n\n⏱️ 时间设置（60–3600 秒，改完马上生效）\n/set_guard <秒> [账号] - 验证码无人确认后自动冻结二级密码的时间\n/set_revoke <秒> [账号] - 新设备无人确认后自动注销的时间\n\n⏰ 持续Flood保护（默认关）\n/sustain_flood_on [分钟] [账号] - 开启，到时间自动触发一次 Flood 保护（不填默认 30 分钟，最长 1440 分钟）\n/sustain_flood_off [账号] - 关闭\n\n🔧 自检\n/ping - 机器人是否在线\n\nℹ️ 其他\n/start - 启动机器人\n/help - 显示本帮助\n/usage - 指令用法"
 
-BOT_COMMANDS = [{"command": "start", "description": "启动机器人"}, {"command": "help", "description": "显示本帮助"}, {"command": "usage", "description": "指令用法"}, {"command": "accounts", "description": "账号列表和状态"}, {"command": "rename_account", "description": "改账号名字"}, {"command": "change_phone", "description": "迁移记录"}, {"command": "remove_account", "description": "删除一个账号"}, {"command": "status", "description": "整体状态"}, {"command": "security", "description": "安全状态"}, {"command": "devices", "description": "已登录设备"}, {"command": "logs", "description": "最近告警"}, {"command": "login_guard", "description": "防护状态和当前设置"}, {"command": "flood_status", "description": "已记录的状态"}, {"command": "security_check", "description": "防护系统配置"}, {"command": "alert_on", "description": "开启安全异常告警"}, {"command": "alert_off", "description": "关闭安全异常告警"}, {"command": "pause_guard", "description": "暂停保护"}, {"command": "resume_guard", "description": "恢复保护"}, {"command": "clear_alerts", "description": "手动清空最近告警"}, {"command": "clear_flood", "description": "手动清除保护状态"}, {"command": "check_flood", "description": "手动检查保护状态"}, {"command": "set_guard", "description": "设置自动冻结时间（秒）"}, {"command": "set_revoke", "description": "设置自动注销时间（秒）"}, {"command": "sustain_flood_on", "description": "开启持续Flood保护"}, {"command": "sustain_flood_off", "description": "关闭持续Flood保护"}, {"command": "ping", "description": "机器人是否在线"}]
+BOT_COMMANDS = [{"command": "start", "description": "启动机器人"}, {"command": "help", "description": "显示本帮助"}, {"command": "usage", "description": "指令用法"}, {"command": "accounts", "description": "账号列表和状态"}, {"command": "rename_account", "description": "改账号名字"}, {"command": "change_phone", "description": "迁移记录"}, {"command": "remove_account", "description": "删除一个账号"}, {"command": "status", "description": "整体状态"}, {"command": "devices", "description": "已登录设备"}, {"command": "logs", "description": "最近告警"}, {"command": "login_guard", "description": "防护状态和当前设置"}, {"command": "flood_status", "description": "已记录的状态"}, {"command": "security_check", "description": "防护系统配置"}, {"command": "alert_on", "description": "开启安全异常告警"}, {"command": "alert_off", "description": "关闭安全异常告警"}, {"command": "pause_guard", "description": "暂停保护"}, {"command": "resume_guard", "description": "恢复保护"}, {"command": "clear_alerts", "description": "手动清空最近告警"}, {"command": "clear_flood", "description": "手动清除保护状态"}, {"command": "check_flood", "description": "手动检查保护状态"}, {"command": "set_guard", "description": "设置自动冻结时间（秒）"}, {"command": "set_revoke", "description": "设置自动注销时间（秒）"}, {"command": "sustain_flood_on", "description": "开启持续Flood保护"}, {"command": "sustain_flood_off", "description": "关闭持续Flood保护"}, {"command": "ping", "description": "机器人是否在线"}]
 
 # Per-command usage lines: single source of truth for the inline usage
 # reminders and the /usage command below.
@@ -135,7 +135,6 @@ COMMAND_USAGE = {
     "/change_phone": "用法：/change_phone <旧手机号> <新手机号>\n例如：/change_phone +8613800138000 +8613900139000",
     "/remove_account": "用法：/remove_account <手机号>\n例如：/remove_account +8613800138000",
     "/status": "用法：/status [账号]\n例如：/status +8613800138000",
-    "/security": "用法：/security [账号]\n例如：/security +8613800138000",
     "/devices": "用法：/devices [账号]\n例如：/devices +8613800138000",
     "/logs": "用法：/logs [账号]\n例如：/logs +8613800138000",
     "/alert_on": "用法：/alert_on [账号]\n例如：/alert_on +8613800138000",
@@ -174,7 +173,7 @@ COMMAND_USAGE["/clear_logs"] = COMMAND_USAGE["/clear_alerts"]
 USAGE_TEXT = (
     "📖 指令用法\n"
     "\n"
-    "[账号] 不填时：/set_guard、/set_revoke、/pause_guard 默认改全部账号；/status、/security、/devices、/logs、/security_check 默认看全部账号；其他指令有多个账号会让你选一个。\n"
+    "[账号] 不填时：/set_guard、/set_revoke、/pause_guard 默认改全部账号；/status、/devices、/logs、/security_check 默认看全部账号；其他指令有多个账号会让你选一个。\n"
     "\n"
     "👥 账号管理\n"
     + COMMAND_USAGE["/rename_account"] + "\n"
@@ -183,7 +182,6 @@ USAGE_TEXT = (
     "\n"
     "📋 状态查询\n"
     + COMMAND_USAGE["/status"] + "\n"
-    + COMMAND_USAGE["/security"] + "\n"
     + COMMAND_USAGE["/devices"] + "\n"
     + COMMAND_USAGE["/logs"] + "\n"
     "\n"
@@ -838,8 +836,9 @@ class _Store:
                 return tail[0]
         return None
 
-    async def resolve_account_arg(self, args, cmd=None):
-        accounts = await self.get_accounts()
+    async def resolve_account_arg(self, args, cmd=None, accounts=None):
+        if accounts is None:
+            accounts = await self.get_accounts()
         if not accounts:
             return {"none": True, "accounts": accounts}
         if not args:
@@ -854,8 +853,9 @@ class _Store:
             err += "\n" + COMMAND_USAGE[cmd]
         return {"error": err, "accounts": accounts}
 
-    async def resolve_view_targets(self, args, cmd=None):
-        accounts = await self.get_accounts()
+    async def resolve_view_targets(self, args, cmd=None, accounts=None):
+        if accounts is None:
+            accounts = await self.get_accounts()
         if not accounts:
             return {"none": True, "accounts": accounts}
         if not args:
@@ -1295,9 +1295,8 @@ class Bot:
         return {"inline_keyboard": [
             [{"text": "🌊 持续Flood保护", "callback_data": "cmd:/sustain_flood_on"}],
             [{"text": "📊 状态", "callback_data": "cmd:/status"}, {"text": "📱 设备", "callback_data": "cmd:/devices"}],
-            [{"text": "🛡️ 安全", "callback_data": "cmd:/security"}, {"text": "📋 告警", "callback_data": "cmd:/logs"}],
-            [{"text": "👥 账号", "callback_data": "cmd:/accounts"}, {"text": "➕ 添加账号", "web_app": {"url": self.miniapp_url()}}],
-            [{"text": "📱 打开面板", "web_app": {"url": self.miniapp_panel_url()}}],
+            [{"text": "📋 告警", "callback_data": "cmd:/logs"}, {"text": "👥 账号", "callback_data": "cmd:/accounts"}],
+            [{"text": "➕ 添加账号", "web_app": {"url": self.miniapp_url()}}, {"text": "📱 打开面板", "web_app": {"url": self.miniapp_panel_url()}}],
             [{"text": "❓ 帮助", "callback_data": "cmd:/help"}],
         ]}
 
@@ -1377,36 +1376,112 @@ class Bot:
     def is_owner(self, from_id):
         return str(from_id) == str(self.owner_id)
 
-    def is_panel_admin(self, tgid):
-        """True if tgid is in the panel-admin allow-list
-        (sessions/panel_admins.json, managed by the panel dashboard).
-        Missing/corrupt file -> False."""
+    def panel_admin_scope(self, tgid):
+        """授权 scope ("own"/"all") for a TGID, else None.
+
+        Reads sessions/panel_admins.json fresh on every call (managed
+        by the dashboard 授权管理 section) so scope changes apply at
+        once. Legacy plain-TGID entries mean "all". The owner is
+        always "all". Missing/corrupt file -> None."""
         try:
             want = int(tgid)
         except (TypeError, ValueError):
-            return False
+            return None
         if not want:
-            return False
+            return None
+        if self.is_owner(want):
+            return "all"
         try:
             with open(self.panel_admins_path, "r", encoding="utf-8") as fh:
                 data = json.load(fh)
         except Exception:
-            return False
+            return None
         if not isinstance(data, list):
-            return False
+            return None
         for x in data:
+            scope = "all"
+            if isinstance(x, dict):
+                scope = str(x.get("scope", "own") or "own").strip().lower()
+                if scope not in ("own", "all"):
+                    scope = "own"
+                x = x.get("tgid")
             try:
                 if int(x) == want:
-                    return True
+                    return scope
             except (TypeError, ValueError):
                 continue
-        return False
+        return None
+
+    def is_panel_admin(self, tgid):
+        """True if tgid is authorized in 授权管理 (any scope)."""
+        return self.panel_admin_scope(tgid) is not None
 
     def is_admin(self, from_id):
-        """Owner or a panel admin. Panel admins use the bot the same as
-        the owner (commands, callbacks, Mini App add-account). Managing
-        panel admins stays owner/password-only in the web panel."""
+        """Owner or an authorized TGID. Authorized users use the bot
+        within their scope ("own" = only accounts they added);
+        managing authorization stays owner/password-only in the
+        web panel."""
         return self.is_owner(from_id) or self.is_panel_admin(from_id)
+
+    def _added_by_by_phone(self):
+        """{phone digits: added_by TGID} from the panel account metas
+        (same sessions dir as panel_admins.json). Accounts without a
+        meta or without added_by count as owner-added (0)."""
+        out = {}
+        sessions_dir = os.path.dirname(os.path.abspath(self.panel_admins_path))
+        try:
+            names = os.listdir(sessions_dir)
+        except OSError:
+            return out
+        for name in names:
+            if not name.endswith(".meta.json"):
+                continue
+            try:
+                with open(os.path.join(sessions_dir, name), "r",
+                          encoding="utf-8") as fh:
+                    meta = json.load(fh)
+            except Exception:
+                continue
+            if not isinstance(meta, dict):
+                continue
+            digits = re.sub(r"\D", "", str(meta.get("phone", "") or ""))
+            if not digits:
+                continue
+            try:
+                out[digits] = int(meta.get("added_by") or 0)
+            except (TypeError, ValueError):
+                out[digits] = 0
+        return out
+
+    def visible_accounts(self, from_id, accounts):
+        """Filter guardian accounts to the caller's 授权 scope."""
+        scope = self.panel_admin_scope(from_id)
+        if scope == "all":
+            return list(accounts)
+        if scope != "own":
+            return []
+        added_by = self._added_by_by_phone()
+        try:
+            want = int(from_id)
+        except (TypeError, ValueError):
+            return []
+        return [a for a in accounts
+                if added_by.get(re.sub(r"\D", "", str(a.get("phone", "") or "")), 0) == want]
+
+    def phone_visible_to(self, from_id, phone):
+        scope = self.panel_admin_scope(from_id)
+        if scope == "all":
+            return True
+        if scope != "own":
+            return False
+        digits = re.sub(r"\D", "", str(phone or ""))
+        try:
+            return self._added_by_by_phone().get(digits, 0) == int(from_id)
+        except (TypeError, ValueError):
+            return False
+
+    async def _visible_guard_accounts(self, from_id):
+        return self.visible_accounts(from_id, await self.store.get_accounts())
 
     # -- shared state reads ---------------------------------------------------
     async def account_summary(self, acct):
@@ -1591,7 +1666,7 @@ class Bot:
             return await self.send_message(chat_id, "⛔ 这个机器人只接受管理员指令。")
 
         if cmd == "/start":
-            accounts = await self.store.get_accounts()
+            accounts = await self._visible_guard_accounts(from_id)
             if not accounts:
                 return await self.send_message(chat_id, START_NO_ACCOUNTS, True)
             paused = 0
@@ -1617,8 +1692,11 @@ class Bot:
             return await self.send_message(chat_id, "🏓 在线。面板、长轮询、本地存储都正常。")
 
         if cmd == "/accounts":
-            accounts = await self.store.get_accounts()
+            accounts = await self._visible_guard_accounts(from_id)
             onboard = await self.store.get_onboard()
+            if self.panel_admin_scope(from_id) == "own":
+                onboard = [o for o in onboard
+                           if int(o.get("added_by") or 0) == int(from_id)]
             if not accounts and not onboard:
                 return await self.send_message(chat_id, "👥 还没有账号。\n点下面的「➕ 添加账号」按钮添加第一个账号。", True)
             out = "👥 账号列表\n\n"
@@ -1661,7 +1739,7 @@ class Bot:
                     chat_id,
                     "用法：/remove_account <手机号>\n删除会清掉这个账号的全部记录（待确认、冻结记录、告警、设置），监控端也会删掉它的会话文件。",
                     True)
-            accounts = await self.store.get_accounts()
+            accounts = await self._visible_guard_accounts(from_id)
             acct = next((a for a in accounts if a.get("phone") == phone), None)
             if not acct:
                 return await self.send_message(chat_id, f"没找到账号 {display_phone(phone)}，发 /accounts 看看已有的账号。\n{COMMAND_USAGE['/remove_account']}", True)
@@ -1684,14 +1762,14 @@ class Bot:
             return await self.send_message(
                 chat_id, f"✅ 已删除账号 {account_label(acct)}（{display_phone(phone)}）的全部记录，监控端会随后删掉它的会话文件。", True)
 
-        if cmd in ("/security", "/status", "/check"):
-            res = await self.store.resolve_view_targets(args, cmd)
+        if cmd in ("/status", "/check"):
+            res = await self.store.resolve_view_targets(args, cmd, accounts=await self._visible_guard_accounts(from_id))
             if res.get("none"):
                 return await self.send_message(chat_id, "👥 还没有账号。点下面的「➕ 添加账号」按钮添加第一个账号。", True)
             if res.get("error"):
                 return await self.send_message(chat_id, res["error"], True)
             targets = res["targets"]
-            out = ("🛡️ TG Guardian " + ("整体状态" if cmd == "/status" else "安全状态") + "\n\n"
+            out = ("🛡️ TG Guardian " + "整体状态" + "\n\n"
                    "管理机器人：在线 ✅\n"
                    "长轮询：运行中 ✅\n"
                    "本地存储：正常 ✅\n")
@@ -1715,7 +1793,7 @@ class Bot:
                 out += f"\n新设备登录时先发告警，{s['revokeSec']} 秒内没回复自动注销，不用手动盯着。"
             return await self.send_message(chat_id, out, True)
         if cmd in ("/devices", "/sessions", "/list"):
-            res = await self.store.resolve_view_targets(args, cmd)
+            res = await self.store.resolve_view_targets(args, cmd, accounts=await self._visible_guard_accounts(from_id))
             if res.get("none"):
                 return await self.send_message(chat_id, "👥 还没有账号。点下面的「➕ 添加账号」按钮添加第一个账号。", True)
             if res.get("error"):
@@ -1744,7 +1822,7 @@ class Bot:
                             "也可以在 Telegram 设置 → 设备里直接查看当前登录设备。\n\n")
             return await self.send_message(chat_id, out.strip(), True)
         if cmd in ("/logs", "/alerts"):
-            res = await self.store.resolve_view_targets(args, cmd)
+            res = await self.store.resolve_view_targets(args, cmd, accounts=await self._visible_guard_accounts(from_id))
             if res.get("none"):
                 return await self.send_message(chat_id, "👥 还没有账号。点下面的「➕ 添加账号」按钮添加第一个账号。", True)
             if res.get("error"):
@@ -1775,7 +1853,7 @@ class Bot:
                         # 像时长但解析失败（比如 5x、1h30m）：回用法，不当成账号。
                         return await self.send_message(chat_id, COMMAND_USAGE[cmd], True)
                 rest.append(a)
-            res = await self.store.resolve_account_arg(rest, cmd)
+            res = await self.store.resolve_account_arg(rest, cmd, accounts=await self._visible_guard_accounts(from_id))
             if res.get("none"):
                 return await self.send_message(chat_id, "👥 还没有账号。点下面的「➕ 添加账号」按钮添加第一个账号。", True)
             if res.get("error"):
@@ -1802,7 +1880,7 @@ class Bot:
                 f"✅ 持续Flood保护已开启【{account_label(acct)}】\n{minutes} 分钟后（{fmt_time(s['trigger_at'])}）自动触发一次 Flood 保护。\n\n下面可以改成循环（每隔 {minutes} 分钟触发一次不停）或指定次数；不选就是只触发一次，到时间自动关闭；随时用 /sustain_flood_off [账号] 取消。",
                 True, sustain_picker_keyboard(acct.get("phone"), s))
         if cmd == "/sustain_flood_off":
-            res = await self.store.resolve_account_arg(args, cmd)
+            res = await self.store.resolve_account_arg(args, cmd, accounts=await self._visible_guard_accounts(from_id))
             if res.get("none"):
                 return await self.send_message(chat_id, "👥 还没有账号。点下面的「➕ 添加账号」按钮添加第一个账号。", True)
             if res.get("error"):
@@ -1821,7 +1899,7 @@ class Bot:
             new_name = args[-1].strip()
             if not new_name or len(new_name) > 20 or re.fullmatch(r"\d+", new_name):
                 return await self.send_message(chat_id, "新名字不能为空、不要超过 20 个字、不能是纯数字。\n用法：/rename_account [手机号或名字] <新名字>", True)
-            res = await self.store.resolve_account_arg(args[:-1], cmd)
+            res = await self.store.resolve_account_arg(args[:-1], cmd, accounts=await self._visible_guard_accounts(from_id))
             if res.get("none"):
                 return await self.send_message(chat_id, "👥 还没有账号。点下面的「➕ 添加账号」按钮添加第一个账号。", True)
             if res.get("error"):
@@ -1834,7 +1912,9 @@ class Bot:
             accounts = await self.store.get_accounts()
             clash = next((a for a in accounts if a.get("phone") != acct.get("phone") and a.get("name") and a.get("name") == new_name), None)
             if clash:
-                return await self.send_message(chat_id, f"「{new_name}」已经被【{account_label(clash)}】用了，换一个名字吧。", True)
+                if self.phone_visible_to(from_id, clash.get("phone")):
+                    return await self.send_message(chat_id, f"「{new_name}」已经被【{account_label(clash)}】用了，换一个名字吧。", True)
+                return await self.send_message(chat_id, f"「{new_name}」已经被占用了，换一个名字吧。", True)
             target = next((a for a in accounts if a.get("phone") == acct.get("phone")), None)
             if not target:
                 return await self.send_message(chat_id, "账号找不到了，发 /accounts 看看。", True)
@@ -1853,12 +1933,12 @@ class Bot:
                     True)
             if old_phone == new_phone:
                 return await self.send_message(chat_id, "旧号码和新号码一样，不用改。", True)
-            accounts = await self.store.get_accounts()
+            accounts = await self._visible_guard_accounts(from_id)
             acct = next((a for a in accounts if a.get("phone") == old_phone), None)
             if not acct:
                 return await self.send_message(chat_id, f"没找到账号 {display_phone(old_phone)}，发 /accounts 看看已有的账号。\n{COMMAND_USAGE['/change_phone']}", True)
-            if next((a for a in accounts if a.get("phone") == new_phone), None):
-                return await self.send_message(chat_id, f"新号码 {display_phone(new_phone)} 已经是一个已注册账号了，不能迁过去。", True)
+            if next((a for a in await self.store.get_accounts() if a.get("phone") == new_phone), None):
+                return await self.send_message(chat_id, "新号码已经是一个已注册账号了，不能迁过去。", True)
             moved = await self.migrate_account_data(old_phone, new_phone)
             accounts = await self.store.get_accounts()
             rec = next((a for a in accounts if a.get("phone") == old_phone), None)
@@ -1873,7 +1953,7 @@ class Bot:
                 True)
 
         if cmd == "/login_guard":
-            res = await self.store.resolve_account_arg(args, cmd)
+            res = await self.store.resolve_account_arg(args, cmd, accounts=await self._visible_guard_accounts(from_id))
             if res.get("none"):
                 return await self.send_message(chat_id, "👥 还没有账号。点下面的「➕ 添加账号」按钮添加第一个账号。", True)
             if res.get("error"):
@@ -1899,7 +1979,7 @@ class Bot:
             out += "\n改时间：/set_guard <秒> [账号] 改自动冻结时间，/set_revoke <秒> [账号] 改自动注销时间（60–3600 秒，改完马上生效）。"
             return await self.send_message(chat_id, out, True)
         if cmd == "/flood_status":
-            res = await self.store.resolve_account_arg(args, cmd)
+            res = await self.store.resolve_account_arg(args, cmd, accounts=await self._visible_guard_accounts(from_id))
             if res.get("none"):
                 return await self.send_message(chat_id, "👥 还没有账号。点下面的「➕ 添加账号」按钮添加第一个账号。", True)
             if res.get("error"):
@@ -1946,7 +2026,7 @@ class Bot:
                 out += "\n恢复时间按 24 小时内触发次数估算（前 3 次 1 小时，第 4 次 6 小时，第 5 次起 24 小时）；已登录的设备不受影响。"
             return await self.send_message(chat_id, out, True)
         if cmd == "/security_check":
-            res = await self.store.resolve_view_targets(args, cmd)
+            res = await self.store.resolve_view_targets(args, cmd, accounts=await self._visible_guard_accounts(from_id))
             if res.get("none"):
                 return await self.send_message(chat_id, "👥 还没有账号。点下面的「➕ 添加账号」按钮添加第一个账号。", True)
             if res.get("error"):
@@ -1983,7 +2063,7 @@ class Bot:
             out += "\n这是防护系统自己的检查。账号本身的二级密码、恢复邮箱机器人看不到，请在 Telegram 设置 → 隐私 → 两步验证里自己确认。"
             return await self.send_message(chat_id, out, True)
         if cmd in ("/alert_on", "/alert_off"):
-            res = await self.store.resolve_account_arg(args, cmd)
+            res = await self.store.resolve_account_arg(args, cmd, accounts=await self._visible_guard_accounts(from_id))
             if res.get("none"):
                 return await self.send_message(chat_id, "👥 还没有账号。点下面的「➕ 添加账号」按钮添加第一个账号。", True)
             if res.get("error"):
@@ -2002,7 +2082,7 @@ class Bot:
                 f"🔕 账号【{account_label(res['account'])}】告警已关闭：不再弹窗，超时仍会自动处理，结果仍会通知你。\n\n想重新开启：/alert_on {display_phone(res['account'].get('phone'))}",
                 True)
         if cmd == "/pause_guard":
-            accounts = await self.store.get_accounts()
+            accounts = await self._visible_guard_accounts(from_id)
             if not accounts:
                 return await self.send_message(chat_id, "👥 还没有账号。点下面的「➕ 添加账号」按钮添加第一个账号。", True)
             usage = COMMAND_USAGE["/pause_guard"]
@@ -2047,7 +2127,7 @@ class Bot:
                 f"⏸ 已暂停{who}的保护：{when}。\n暂停期间不再自动注销/冻结，告警照常发，按钮手动点照常生效。\n恢复：/resume_guard{' ' + display_phone(targets[0].get('phone')) if len(targets) == 1 else ''}",
                 True)
         if cmd == "/resume_guard":
-            accounts = await self.store.get_accounts()
+            accounts = await self._visible_guard_accounts(from_id)
             if not accounts:
                 return await self.send_message(chat_id, "👥 还没有账号。点下面的「➕ 添加账号」按钮添加第一个账号。", True)
             targets = accounts
@@ -2064,7 +2144,7 @@ class Bot:
             who = f"账号【{account_label(targets[0])}】" if len(targets) == 1 else "所有账号"
             return await self.send_message(chat_id, f"▶️ 已恢复{who}的保护。", True)
         if cmd in ("/clear_alerts", "/clear_logs"):
-            res = await self.store.resolve_account_arg(args, cmd)
+            res = await self.store.resolve_account_arg(args, cmd, accounts=await self._visible_guard_accounts(from_id))
             if res.get("none"):
                 return await self.send_message(chat_id, "👥 还没有账号。点下面的「➕ 添加账号」按钮添加第一个账号。", True)
             if res.get("error"):
@@ -2080,7 +2160,7 @@ class Bot:
                 return await self.send_message(chat_id, f"✅ 已手动清空账号【{account_label(res['account'])}】的最近告警，共清掉 {n} 条。", True)
             return await self.send_message(chat_id, f"📋 账号【{account_label(res['account'])}】最近没有告警记录，不用清空。", True)
         if cmd == "/clear_flood":
-            res = await self.store.resolve_account_arg(args, cmd)
+            res = await self.store.resolve_account_arg(args, cmd, accounts=await self._visible_guard_accounts(from_id))
             if res.get("none"):
                 return await self.send_message(chat_id, "👥 还没有账号。点下面的「➕ 添加账号」按钮添加第一个账号。", True)
             if res.get("error"):
@@ -2095,7 +2175,7 @@ class Bot:
                 return await self.send_message(chat_id, f"✅ 已手动清除账号【{account_label(res['account'])}】的 Flood 记录，面板将显示未触发。", True)
             return await self.send_message(chat_id, f"📋 账号【{account_label(res['account'])}】没有已记录的 Flood，不用清除。", True)
         if cmd == "/check_flood":
-            res = await self.store.resolve_account_arg(args, cmd)
+            res = await self.store.resolve_account_arg(args, cmd, accounts=await self._visible_guard_accounts(from_id))
             if res.get("none"):
                 return await self.send_message(chat_id, "👥 还没有账号。点下面的「➕ 添加账号」按钮添加第一个账号。", True)
             if res.get("error"):
@@ -2128,14 +2208,14 @@ class Bot:
                 rest.append(a)
             if seconds is None or seconds < 60 or seconds > 3600:
                 return await self.send_message(chat_id, COMMAND_USAGE[cmd], True)
-            accounts = await self.store.get_accounts()
+            accounts = await self._visible_guard_accounts(from_id)
             if not accounts:
                 return await self.send_message(chat_id, "👥 还没有账号。点下面的「➕ 添加账号」按钮添加第一个账号。", True)
             if not rest:
                 # 不填账号：默认改全部账号，不弹选账号的提示。
                 targets = accounts
             else:
-                res = await self.store.resolve_account_arg(rest, cmd)
+                res = await self.store.resolve_account_arg(rest, cmd, accounts=await self._visible_guard_accounts(from_id))
                 if res.get("error"):
                     return await self.send_message(chat_id, res["error"], True)
                 targets = [res["account"]]
@@ -2184,7 +2264,7 @@ class Bot:
             await self.answer_callback(cb.get("id"), "只有管理员才可以操作")
             return
         chat_id = (cb.get("message") or {}).get("chat", {}).get("id")
-        accounts = await self.store.get_accounts()
+        accounts = await self._visible_guard_accounts(from_id)
         first_phone = accounts[0].get("phone") if accounts else None
 
         def parse_cb(prefix):
@@ -2195,34 +2275,55 @@ class Bot:
             return {"phone": first_phone, "id": parts[0]}
 
         now_s = _now_s()
+
+        async def _phone_gate(phone):
+            """True when the caller may act on this phone (授权 scope).
+            Refusals are generic: no hint the account exists."""
+            if phone and self.phone_visible_to(from_id, phone):
+                return True
+            await self.answer_callback(cb.get("id"), "这个账号不在你的授权范围内")
+            return False
+
         if data.startswith("code_allow:"):
             p = parse_cb("code_allow:")
+            if not await _phone_gate(p["phone"]):
+                return
             await self.handle_code_decision(cb, "allow", p["phone"], p["id"])
             self._wake(f"code_allow:{p['phone']}:{p['id']}:{now_s}")
             return
         if data.startswith("code_deny_code:"):
             # Removed button (old alerts only): treat as a 2FA protection.
             p = parse_cb("code_deny_code:")
+            if not await _phone_gate(p["phone"]):
+                return
             await self.handle_code_decision(cb, "deny_2fa", p["phone"], p["id"])
             self._wake(f"code_deny_2fa:{p['phone']}:{p['id']}:{now_s}")
             return
         if data.startswith("code_deny_2fa:"):
             p = parse_cb("code_deny_2fa:")
+            if not await _phone_gate(p["phone"]):
+                return
             await self.handle_code_decision(cb, "deny_2fa", p["phone"], p["id"])
             self._wake(f"code_deny_2fa:{p['phone']}:{p['id']}:{now_s}")
             return
         if data.startswith("code_deny:"):
             p = parse_cb("code_deny:")
+            if not await _phone_gate(p["phone"]):
+                return
             await self.handle_code_decision(cb, "deny", p["phone"], p["id"])
             self._wake(f"code_deny:{p['phone']}:{p['id']}:{now_s}")
             return
         if data.startswith("allow:"):
             p = parse_cb("allow:")
+            if not await _phone_gate(p["phone"]):
+                return
             await self.handle_decision(cb, "allow", p["phone"], p["id"])
             self._wake(f"allow:{p['phone']}:{p['id']}:{now_s}")
             return
         if data.startswith("revoke:"):
             p = parse_cb("revoke:")
+            if not await _phone_gate(p["phone"]):
+                return
             await self.handle_decision(cb, "revoke", p["phone"], p["id"])
             self._wake(f"revoke:{p['phone']}:{p['id']}:{now_s}")
             return
@@ -2233,6 +2334,8 @@ class Bot:
             except ValueError:
                 minutes = None
             phone = normalize_phone(parts[2]) if len(parts) > 2 else None
+            if phone and not await _phone_gate(phone):
+                return
             if phone and minutes is not None and 1 <= minutes <= SUSTAIN_MAX_MIN:
                 s = await self.store.set_sustain(phone, minutes)
                 self._wake("")
@@ -2247,6 +2350,8 @@ class Bot:
         if data.startswith("sustain_flood_off:"):
             parts = data.split(":")
             phone = normalize_phone(parts[1]) if len(parts) > 1 else None
+            if phone and not await _phone_gate(phone):
+                return
             if phone:
                 await self.store.clear_sustain(phone)
                 self._wake("")
@@ -2258,6 +2363,8 @@ class Bot:
         if data.startswith("sustain_mode:loop:"):
             parts = data.split(":")
             phone = normalize_phone(parts[2]) if len(parts) > 2 else None
+            if phone and not await _phone_gate(phone):
+                return
             s = await self.store.set_sustain_mode(phone, "loop") if phone else None
             if s:
                 await self.answer_callback(cb.get("id"), "已改成循环")
@@ -2272,6 +2379,8 @@ class Bot:
         if data.startswith("sustain_mode:count:"):
             parts = data.split(":")
             phone = normalize_phone(parts[2]) if len(parts) > 2 else None
+            if phone and not await _phone_gate(phone):
+                return
             s = await self.store.get_sustain(phone) if phone else None
             if s:
                 await self.answer_callback(cb.get("id"), "选次数")
@@ -2289,6 +2398,8 @@ class Bot:
             except ValueError:
                 n = None
             phone = normalize_phone(parts[2]) if len(parts) > 2 else None
+            if phone and not await _phone_gate(phone):
+                return
             s = (await self.store.set_sustain_mode(phone, "count", n)
                  if phone and n is not None and 1 <= n <= 100 else None)
             if s:
@@ -2457,6 +2568,21 @@ class Bot:
         return {"ok": True, "flow": False, "kind": None, "state": "idle",
                 "phone": phone, "name": "", "detail": ""}
 
+    def _miniapp_flow_owned(self, sess, item):
+        """True when this Mini App session may drive the onboard flow:
+        owner/"all" scope always; "own" scope only flows they started
+        (legacy flows without added_by count as the owner's)."""
+        uid = (sess or {}).get("uid")
+        scope = self.panel_admin_scope(uid)
+        if scope == "all":
+            return True
+        if scope != "own":
+            return False
+        try:
+            return int((item or {}).get("added_by") or 0) == int(uid)
+        except (TypeError, ValueError):
+            return False
+
     async def _miniapp_send_gate(self, phone):
         """60 s cooldown between sends, at most 5 sends per phone per
         hour. Passing the gate records the send. If the state exposes
@@ -2505,11 +2631,15 @@ class Bot:
         name = str((body or {}).get("name") or "").strip()
         accounts = await self.store.get_accounts()
         if any(a.get("phone") == phone for a in accounts):
-            return 200, {"ok": False, "error": "already_registered", "detail": "这个账号已经添加过了"}
+            if self.phone_visible_to(sess.get("uid"), phone):
+                return 200, {"ok": False, "error": "already_registered", "detail": "这个账号已经添加过了"}
+            return 200, {"ok": False, "error": "already_registered", "detail": "无法添加这个账号"}
         token = self.issue_miniapp_session({
-            "uid": int(self.owner_id), "exp": _now_s() + MINIAPP_SESSION_TTL_S, "phone": phone})
+            "uid": int(sess.get("uid") or self.owner_id), "exp": _now_s() + MINIAPP_SESSION_TTL_S, "phone": phone})
         onboard = await self.store.get_onboard()
         existing = next((o for o in onboard if o.get("phone") == phone), None)
+        if existing and not self._miniapp_flow_owned(sess, existing):
+            return 200, {"ok": False, "error": "flow_in_progress", "detail": "已有进行中的添加流程，请先取消"}
         if existing:
             if existing.get("state") == "choose_method" and kind == "sms":
                 fresh = await self.store.get_onboard()
@@ -2539,7 +2669,8 @@ class Bot:
         record = {"phone": phone, "name": name,
                   "state": "qr_pending" if kind == "qr" else "pending_send",
                   "mode": "qr" if kind == "qr" else "code",
-                  "created_at": _iso_now(), "via": "miniapp"}
+                  "created_at": _iso_now(), "via": "miniapp",
+                  "added_by": int(sess.get("uid") or 0)}
         fresh = await self.store.get_onboard()
         if any(o.get("phone") == phone for o in fresh):
             snap = await self.miniapp_flow_state(phone)
@@ -2561,6 +2692,8 @@ class Bot:
         onboard = await self.store.get_onboard()
         item = next((o for o in onboard if o.get("phone") == phone), None)
         if not item:
+            return 200, {"ok": False, "error": "no_flow", "detail": "还没有开始添加流程"}
+        if not self._miniapp_flow_owned(sess, item):
             return 200, {"ok": False, "error": "no_flow", "detail": "还没有开始添加流程"}
         if item.get("mode") == "qr":
             return 200, {"ok": False, "error": "wrong_state", "detail": "当前是扫码流程"}
@@ -2598,6 +2731,8 @@ class Bot:
         item = next((o for o in onboard if o.get("phone") == phone), None)
         if not item:
             return 200, {"ok": False, "error": "no_flow", "detail": "还没有开始添加流程"}
+        if not self._miniapp_flow_owned(sess, item):
+            return 200, {"ok": False, "error": "no_flow", "detail": "还没有开始添加流程"}
         if item.get("mode") == "qr":
             return 200, {"ok": False, "error": "wrong_state", "detail": "当前是扫码流程"}
         if item.get("state") not in ("code_sent", "code_invalid", "pending_send"):
@@ -2626,6 +2761,8 @@ class Bot:
         item = next((o for o in onboard if o.get("phone") == phone), None)
         if not item:
             return 200, {"ok": False, "error": "no_flow", "detail": "还没有开始添加流程"}
+        if not self._miniapp_flow_owned(sess, item):
+            return 200, {"ok": False, "error": "no_flow", "detail": "还没有开始添加流程"}
         if item.get("state") not in ("awaiting_2fa", "password_invalid"):
             return 200, {"ok": False, "error": "wrong_state", "detail": "现在不需要二级密码"}
         fresh = await self.store.get_onboard()
@@ -2644,6 +2781,8 @@ class Bot:
         phone = sess.get("phone")
         onboard = await self.store.get_onboard()
         item = next((o for o in onboard if o.get("phone") == phone), None)
+        if item and not self._miniapp_flow_owned(sess, item):
+            return 200, {"ok": False, "error": "no_flow", "detail": "还没有开始添加流程"}
         if item:
             if item.get("mode") != "qr":
                 return 200, {"ok": False, "error": "wrong_state", "detail": "当前不是扫码流程"}
@@ -2671,7 +2810,7 @@ class Bot:
             return 200, {"ok": True, "state": "idle"}
         onboard = await self.store.get_onboard()
         item = next((o for o in onboard if o.get("phone") == phone), None)
-        if not item:
+        if not item or not self._miniapp_flow_owned(sess, item):
             return 200, {"ok": True, "state": "idle"}
         if item.get("state") == "cancelled":
             return 200, {"ok": True, "state": "cancelled"}

@@ -7,7 +7,9 @@ sees a verification code, a 2FA password, a session string, or a token.
 
 Storage (under the panel's sessions dir, same volume as the sessions):
   sessions/vapid.json               {"private_key", "public_key"} (base64url)
-  sessions/push_subscriptions.json  [{"endpoint", "keys": {...}}, ...]
+  sessions/push_subscriptions.json  [{"endpoint", "keys": {...}, "tgid"}, ...]
+  ("tgid" = subscriber TGID for 授权 scope filtering, 0 = password
+  login; legacy entries without it count as the owner's)
 Both files are written chmod 600. The VAPID private key may also come
 from the VAPID_PRIVATE_KEY env var (same base64url format); the env var
 wins over the file. The public key is public by design and is served at
@@ -150,15 +152,31 @@ def save_subscriptions(subs):
     _save_json(_subs_path(), list(subs))
 
 
-def add_subscription(sub):
+def add_subscription(sub, tgid=0):
     """Store a subscription, deduped by endpoint. Returns False when
-    the subscription is malformed."""
+    the subscription is malformed. `tgid` records who subscribed
+    (0 = password login) so senders can filter by 授权 scope; a
+    re-subscribe from the same endpoint refreshes the stored TGID."""
     if not isinstance(sub, dict) or not sub.get("endpoint"):
         return False
+    try:
+        tgid = int(tgid or 0)
+    except (TypeError, ValueError):
+        tgid = 0
     subs = load_subscriptions()
-    if any(s.get("endpoint") == sub.get("endpoint") for s in subs):
-        return True
-    subs.append(sub)
+    for existing in subs:
+        if existing.get("endpoint") == sub.get("endpoint"):
+            if existing.get("tgid") != tgid:
+                existing["tgid"] = tgid
+                try:
+                    save_subscriptions(subs)
+                except OSError as exc:
+                    log.warning("Could not store a push subscription: %s", exc)
+                    return False
+            return True
+    stored = dict(sub)
+    stored["tgid"] = tgid
+    subs.append(stored)
     try:
         save_subscriptions(subs)
     except OSError as exc:
@@ -192,11 +210,18 @@ def push_payload(title, body, tag="", url="/admin/guard"):
     )
 
 
-def send_push(title, body, tag="", url="/admin/guard", _sender=None):
-    """Send a push to every stored subscription. Returns the number of
-    deliveries accepted. Dead subscriptions (410/404 from the push
-    service) are pruned. Never raises: failures are logged."""
+def send_push(title, body, tag="", url="/admin/guard", _sender=None, _filter=None):
+    """Send a push to every stored subscription (or only those the
+    optional _filter(sub) accepts — used for 授权 scope filtering).
+    Returns the number of deliveries accepted. Dead subscriptions
+    (410/404 from the push service) are pruned. Never raises:
+    failures are logged."""
     subs = load_subscriptions()
+    if _filter is not None:
+        kept_all = subs
+        subs = [sub for sub in subs if _filter(sub)]
+    else:
+        kept_all = None
     if not subs:
         return 0
     priv, _pub = get_vapid_keys()
@@ -223,7 +248,8 @@ def send_push(title, body, tag="", url="/admin/guard", _sender=None):
             else:
                 log.warning("Push failed for %s: %s", sub.get("endpoint"), exc)
     if dead:
-        kept = [s for s in subs if s.get("endpoint") not in dead]
+        base = kept_all if kept_all is not None else subs
+        kept = [s for s in base if s.get("endpoint") not in dead]
         try:
             save_subscriptions(kept)
         except OSError as exc:

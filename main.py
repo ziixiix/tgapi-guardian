@@ -2122,43 +2122,72 @@ os.makedirs(SESSIONS_DIR, exist_ok=True)
 # The full panel is also available as a Telegram Mini App at GET /app.
 # Access is gated by Telegram user id (TGID): the bot owner (OWNER_ID) is
 # always an admin; the user adds further TGIDs from the dashboard
-# (Mini App admin section). Added admins share the owner's accounts - they
-# see and manage the same 5 accounts. The list is a plain JSON file under
+# (授权管理 section). Each authorized TGID has a scope: "own" sees only
+# accounts they added (meta added_by), "all" sees every account. The
+# list is a plain JSON file under
 # the persistent sessions volume, so it survives restarts and redeploys.
 # ---------------------------------------------------------------------------
 PANEL_ADMINS_PATH = os.path.join(SESSIONS_DIR, "panel_admins.json")
 
 
+PANEL_ADMIN_SCOPES = ("own", "all")
+
+
+def _normalize_panel_admins(data):
+    """Normalize panel_admins.json content to [{"tgid", "scope"}].
+
+    Legacy format (a plain list of TGIDs / numeric strings) means the
+    admin could see every account, so it migrates to scope "all" and
+    nobody's existing access changes. Dict entries keep their scope
+    ("own" = only accounts they added, "all" = every account); an
+    unknown scope falls back to "own" (the narrower one). Deduped by
+    TGID (first entry wins) and sorted by TGID."""
+    if not isinstance(data, list):
+        return []
+    out = []
+    seen = set()
+    for value in data:
+        scope = "all"
+        if isinstance(value, dict):
+            scope = str(value.get("scope", "own") or "own").strip().lower()
+            if scope not in PANEL_ADMIN_SCOPES:
+                scope = "own"
+            value = value.get("tgid")
+        try:
+            tgid = int(value)
+        except (TypeError, ValueError):
+            continue
+        if tgid <= 0 or tgid in seen:
+            continue
+        seen.add(tgid)
+        out.append({"tgid": tgid, "scope": scope})
+    out.sort(key=lambda e: e["tgid"])
+    return out
+
+
 def _load_panel_admins():
-    """Return the list of extra admin TGIDs (ints). Missing/corrupt -> []."""
+    """Return [{"tgid", "scope"}] for the extra panel admins.
+
+    Read fresh on every call so a scope change in 授权管理 takes
+    effect on the very next request, without kicking live sessions.
+    Missing/corrupt file -> []."""
     try:
         with open(PANEL_ADMINS_PATH, "r", encoding="utf-8") as fh:
             data = json.load(fh)
     except (OSError, ValueError):
         return []
-    if not isinstance(data, list):
-        return []
-    out = []
-    for value in data:
-        try:
-            out.append(int(value))
-        except (TypeError, ValueError):
-            continue
-    return out
+    return _normalize_panel_admins(data)
 
 
 def _save_panel_admins(admins):
-    """Persist the admin TGID list atomically (dedupe + sort)."""
-    clean = []
-    for value in admins:
-        try:
-            clean.append(int(value))
-        except (TypeError, ValueError):
-            continue
-    clean = sorted(set(clean))
+    """Persist the admin list atomically as [{"tgid", "scope"}].
+
+    Accepts the normalized dict form; bare TGIDs are treated as
+    scope "all" (the legacy meaning)."""
+    clean = _normalize_panel_admins(list(admins))
     tmp = PANEL_ADMINS_PATH + ".tmp"
     with open(tmp, "w", encoding="utf-8") as fh:
-        json.dump(clean, fh)
+        json.dump(clean, fh, ensure_ascii=False)
     os.replace(tmp, PANEL_ADMINS_PATH)
 
 
@@ -2179,17 +2208,112 @@ def _panel_owner_id():
         return 0
 
 
-def _is_panel_admin(tgid):
-    """True when tgid is the owner or an added admin TGID."""
+def _panel_admin_scope(tgid):
+    """Scope ("own"/"all") for an authorized TGID, else None.
+
+    The owner is always "all"."""
     try:
         tgid = int(tgid)
     except (TypeError, ValueError):
-        return False
+        return None
     if not tgid:
-        return False
+        return None
     if tgid == _panel_owner_id():
+        return "all"
+    for entry in _load_panel_admins():
+        if entry["tgid"] == tgid:
+            return entry["scope"]
+    return None
+
+
+def _is_panel_admin(tgid):
+    """True when tgid is the owner or an authorized TGID."""
+    return _panel_admin_scope(tgid) is not None
+
+
+def _viewer_scope(viewer_tgid):
+    """Account-visibility scope for a panel viewer.
+
+    viewer_tgid: None = internal render (everything, the pre-authz
+    behaviour used by direct function calls), 0 = password login,
+    the owner TGID, or an authorized TGID. Password login and the
+    owner always see everything; an authorized TGID sees per its
+    授权管理 scope; anything else sees nothing (None)."""
+    if viewer_tgid is None:
+        return "all"
+    try:
+        viewer_tgid = int(viewer_tgid)
+    except (TypeError, ValueError):
+        return None
+    if viewer_tgid == 0:
+        return "all"
+    return _panel_admin_scope(viewer_tgid)
+
+
+def _account_added_by(meta):
+    """TGID that added a panel account (0 = owner / legacy account).
+
+    Accounts added before added_by existed have no field and count
+    as owner-added, so an "own"-scope user never sees them."""
+    try:
+        return int((meta or {}).get("added_by") or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def _meta_visible_to(viewer_tgid, meta):
+    """True when the viewer may see/operate this panel account."""
+    scope = _viewer_scope(viewer_tgid)
+    if scope == "all":
         return True
-    return tgid in _load_panel_admins()
+    if scope != "own":
+        return False
+    return _account_added_by(meta) == int(viewer_tgid)
+
+
+def _visible_metas(viewer_tgid, metas):
+    return [m for m in metas if _meta_visible_to(viewer_tgid, m)]
+
+
+def _account_id_visible_to(viewer_tgid, account_id):
+    if _viewer_scope(viewer_tgid) == "all":
+        return True
+    if not is_safe_account_id(account_id or ""):
+        return False
+    meta = load_meta(account_id)
+    return meta is not None and _meta_visible_to(viewer_tgid, meta)
+
+
+def _phone_visible_to(viewer_tgid, phone):
+    """Visibility for a guarded phone. A guarded account with no
+    panel meta counts as owner-added (legacy), so "own"-scope users
+    cannot see or act on it."""
+    if _viewer_scope(viewer_tgid) == "all":
+        return True
+    digits = stored_phone_digits(phone)
+    if not digits:
+        return False
+    account_id = find_account_id_by_phone(digits)
+    if not account_id:
+        return False
+    return _account_id_visible_to(viewer_tgid, account_id)
+
+
+def _filter_account_ids(viewer_tgid, account_ids):
+    return [a for a in account_ids if _account_id_visible_to(viewer_tgid, a)]
+
+
+def _push_sub_visible(sub, added_by):
+    """Whether a Web Push subscription may hear about an account
+    added by `added_by`. Subscriptions store the subscriber TGID
+    (0 = password login); legacy subscriptions without one count as
+    the owner's. Owner/password and "all"-scope subscribers hear
+    everything; "own"-scope only their own accounts."""
+    try:
+        tgid = int((sub or {}).get("tgid") or 0)
+    except (TypeError, ValueError):
+        tgid = 0
+    return _meta_visible_to(tgid, {"added_by": added_by})
 
 main_loop = asyncio.new_event_loop()
 clients = {}
@@ -2237,7 +2361,7 @@ BANNED_EXCEPTION_NAMES = {
 COMMON_STYLE = """
 :root{color-scheme:light dark;--bg:#f5f7fb;--panel:#ffffff;--panel2:#f1f4f8;--input:#ffffff;--text:#151922;--muted:#687386;--line:#dce2ea;--accent:#3478f6;--danger:#d94b5b;--success:#1aa56b;--sidebar:#ffffff;--warn:#b26a00}
 @media(prefers-color-scheme:dark){:root{--bg:#0b0d12;--panel:#121722;--panel2:#181e2b;--input:#0e121b;--text:#f4f7fb;--muted:#9099aa;--line:#293143;--accent:#6ea8fe;--danger:#ff6b6b;--success:#48d597;--sidebar:#0e1118;--warn:#ffb454}}
-*{box-sizing:border-box}html,body{margin:0;padding:0;min-height:100%;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif}body{min-height:100vh}body:not(.admin){padding-top:max(env(safe-area-inset-top,0px),var(--tg-safe-area-inset-top,0px),var(--tg-content-safe-area-inset-top,0px))}body.admin{padding:0;padding-top:max(env(safe-area-inset-top,0px),var(--tg-safe-area-inset-top,0px),var(--tg-content-safe-area-inset-top,0px));display:block}.container{width:100%;max-width:460px;margin:0 auto;padding:24px}.container.wide{max-width:none;padding:0}.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}h1{font-size:22px;margin:0 0 20px}h2{font-size:15px;margin:0 0 14px}.label{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin:0 0 7px;font-weight:700}.value{border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:11px;min-height:44px;display:flex;align-items:center;justify-content:center;word-break:break-all;font-family:ui-monospace,monospace}.status{font-size:13px;color:var(--muted);text-align:center;margin:8px 0}.status.error{color:var(--danger);font-weight:700}.status.ok{color:var(--success);font-weight:700}.status.warn{color:var(--warn);font-weight:700}.warn{font-size:12px;color:var(--warn);background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:9px 11px;margin:0 0 12px}.actions,.item-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.button,button,input[type="submit"]{appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:9px;padding:9px 13px;font-size:13px;font-weight:650;text-decoration:none;cursor:pointer;transition:.15s}.button:hover,button:hover{border-color:var(--accent);transform:translateY(-1px)}.button.primary,button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}.button.danger,button.danger{color:var(--danger);background:transparent;border-color:var(--danger)}.input,input[type="text"],input[type="password"],input[type="file"],input[type="number"],select{width:100%;border:1px solid var(--line);border-radius:9px;padding:10px 11px;font-size:13px;background:var(--input);color:var(--text);margin:0 0 12px}input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent)}form{margin:0}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.small{font-size:12px;color:var(--muted);word-break:break-all}.inline-form{display:inline-flex}.tag-form{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.tag-form input{margin:0;flex:1;min-width:130px}.row-actions{display:flex;gap:8px;align-items:center}.row-actions input{margin:0;flex:1;min-width:120px}.dashboard{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}.sidebar{border-right:1px solid var(--line);background:var(--sidebar);padding:22px 14px;position:sticky;top:0;height:100vh}.brand{padding:8px 12px 24px;font-weight:800;font-size:20px;letter-spacing:.08em}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:.14em;margin-top:5px}.push-switch{float:right;margin-top:2px}.push-label{float:right;margin:3px 8px 0 0;font-size:12px;color:var(--muted);font-weight:600}.nav-label{color:var(--muted);font-size:10px;font-weight:800;letter-spacing:.14em;padding:10px 12px}.nav-item{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:9px;color:var(--muted);text-decoration:none;font-size:13px;margin:3px 0}.nav-item.active{background:var(--panel2);color:var(--text)}@media(hover:hover){.nav-item:hover{background:var(--panel2);color:var(--text)}}.sidebar-bottom{position:absolute;bottom:20px;left:14px;right:14px}.main{padding:28px;max-width:1450px;width:100%;margin:0 auto}.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:26px}.topbar h1{margin:0;font-size:25px}.subtitle{font-size:13px;color:var(--muted);margin-top:5px}.live{display:flex;align-items:center;gap:8px;color:var(--success);font-size:12px;font-weight:700}.dot{width:8px;height:8px;border-radius:50%;background:var(--success);box-shadow:0 0 12px var(--success)}.stats{display:grid;grid-template-columns:minmax(180px,320px);gap:14px;margin-bottom:18px}.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}.stat-value{font-size:28px;font-weight:800;margin-top:8px}.admin-grid{display:grid;grid-template-columns:minmax(320px,1fr) minmax(320px,1fr);gap:16px;margin-bottom:18px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}.panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}.panel-title{font-size:15px;font-weight:800}.panel-desc{font-size:12px;color:var(--muted);margin-top:4px}.accounts-head{display:flex;justify-content:space-between;align-items:center;margin:22px 0 12px}.pending-empty{display:flex;align-items:center;justify-content:space-between;gap:10px;width:320px;max-width:100%;border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:12px 16px;margin-bottom:18px}.accounts-list{display:grid;grid-template-columns:1fr;gap:12px}.item{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;word-break:break-all}.item-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.item-phone{font-size:16px;font-weight:800}.item-code{font-family:ui-monospace,monospace;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:9px 10px;margin:13px 0}.account-meta{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:10px 0 14px}.account-meta .small{background:var(--panel2);border-radius:7px;padding:7px}.switch-row{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding-top:13px;margin-top:12px}.switch{position:relative;display:inline-block;width:42px;height:23px}.switch input{opacity:0;width:0;height:0}.slider{position:absolute;inset:0;background:#8b95a7;border-radius:20px;cursor:pointer}.slider:before{content:"";position:absolute;width:17px;height:17px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}.switch input:checked+.slider{background:var(--success)}.switch input:checked+.slider:before{transform:translateX(19px)}@media(max-width:900px){.dashboard{grid-template-columns:1fr}.sidebar{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);padding:10px 12px;display:block}.brand{padding:5px 10px 10px}.brand small,.nav-label{display:none}.nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.nav-item{white-space:normal;justify-content:center;text-align:center;margin:0;padding:10px 8px}.sidebar-bottom{position:static;margin-top:5px}.sidebar-bottom .nav-item{width:100%}.main{padding:18px}.stats,.admin-grid{grid-template-columns:1fr}.pending-empty{width:100%}.accounts-list{grid-template-columns:1fr}}.form-panel{max-width:900px}.bulk-panel{margin:18px 0}.bulk-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px}.bulk-option{display:flex;align-items:center;gap:9px;border:1px solid var(--line);background:var(--panel2);padding:10px;border-radius:9px;font-size:13px}.bulk-option input{width:auto;margin:0}.bulk-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}@media(max-width:640px){.topbar{align-items:flex-start;gap:10px}.row{grid-template-columns:1fr}.account-meta{grid-template-columns:1fr}.item-top{flex-direction:column}.topbar h1{font-size:21px}}.admin-grid .form-panel{max-width:none}.accounts-toolbar{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin:0 0 16px}.code-filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}.code-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:999px;padding:7px 12px;font-size:12px;font-weight:650;text-decoration:none}.code-chip:hover,.code-chip.active{border-color:var(--text)}.code-chip .n{color:var(--muted)}.accounts-toolbar .button,.accounts-toolbar button,.item-actions .button,.item-actions button,.item-actions .button.danger,.item-actions button.danger,.accounts-toolbar .button.primary,.accounts-toolbar button.primary{background:var(--panel);color:var(--text);border-color:var(--line)}.random-field{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.random-field input[type="number"]{width:96px;margin:0}.item-check{display:flex;align-items:flex-start;gap:12px}.item-check >input{width:auto;margin:6px 0 0}.tag-list,.download-list{display:flex;flex-direction:column;gap:8px}.tag-row{display:grid;grid-template-columns:minmax(140px,240px) minmax(0,1fr);gap:10px;align-items:center;border:1px solid var(--line);background:var(--panel2);border-radius:9px;padding:10px}.tag-row input{margin:0}.select-all-row{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:650}.select-all-row input{width:auto;margin:0}@media(max-width:640px){.tag-row{grid-template-columns:1fr}.accounts-toolbar{align-items:flex-start}.row-actions{flex-direction:column;align-items:stretch}}@media(max-width:900px){input,select,textarea{font-size:16px!important}}
+*{box-sizing:border-box}html,body{margin:0;padding:0;min-height:100%;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif}body{min-height:100vh}body:not(.admin){padding-top:max(env(safe-area-inset-top,0px),var(--tg-safe-area-inset-top,0px),var(--tg-content-safe-area-inset-top,0px))}body.admin{padding:0;padding-top:max(env(safe-area-inset-top,0px),var(--tg-safe-area-inset-top,0px),var(--tg-content-safe-area-inset-top,0px));display:block}.container{width:100%;max-width:460px;margin:0 auto;padding:24px}.container.wide{max-width:none;padding:0}.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}h1{font-size:22px;margin:0 0 20px}h2{font-size:15px;margin:0 0 14px}.label{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin:0 0 7px;font-weight:700}.value{border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:11px;min-height:44px;display:flex;align-items:center;justify-content:center;word-break:break-all;font-family:ui-monospace,monospace}.status{font-size:13px;color:var(--muted);text-align:center;margin:8px 0}.status.error{color:var(--danger);font-weight:700}.status.ok{color:var(--success);font-weight:700}.status.warn{color:var(--warn);font-weight:700}.warn{font-size:12px;color:var(--warn);background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:9px 11px;margin:0 0 12px}.actions,.item-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.button,button,input[type="submit"]{appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:9px;padding:9px 13px;font-size:13px;font-weight:650;text-decoration:none;cursor:pointer;transition:.15s}.button:hover,button:hover{border-color:var(--accent);transform:translateY(-1px)}.button.primary,button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}.button.danger,button.danger{color:var(--danger);background:transparent;border-color:var(--danger)}.input,input[type="text"],input[type="password"],input[type="file"],input[type="number"],select{width:100%;border:1px solid var(--line);border-radius:9px;padding:10px 11px;font-size:13px;background:var(--input);color:var(--text);margin:0 0 12px}input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent)}form{margin:0}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.small{font-size:12px;color:var(--muted);word-break:break-all}.inline-form{display:inline-flex}.tag-form{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.tag-form input{margin:0;flex:1;min-width:130px}.row-actions{display:flex;gap:8px;align-items:center}.row-actions input{margin:0;flex:1;min-width:120px}.dashboard{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}.sidebar{border-right:1px solid var(--line);background:var(--sidebar);padding:22px 14px;position:sticky;top:0;height:100vh}.brand{padding:8px 12px 24px;font-weight:800;font-size:20px;letter-spacing:.08em}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:.14em;margin-top:5px}.push-switch{float:right;margin-top:2px}.push-label{float:right;margin:3px 8px 0 0;font-size:12px;color:var(--muted);font-weight:600}.nav-label{color:var(--muted);font-size:10px;font-weight:800;letter-spacing:.14em;padding:10px 12px}.nav-item{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:9px;color:var(--muted);text-decoration:none;font-size:13px;margin:3px 0}.nav-item.active{background:var(--panel2);color:var(--text)}@media(hover:hover){.nav-item:hover{background:var(--panel2);color:var(--text)}}.sidebar-bottom{position:absolute;bottom:20px;left:14px;right:14px}.main{padding:28px;max-width:1450px;width:100%;margin:0 auto}.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:26px}.topbar h1{margin:0;font-size:25px}.subtitle{font-size:13px;color:var(--muted);margin-top:5px}.live{display:flex;align-items:center;gap:8px;color:var(--success);font-size:12px;font-weight:700}.dot{width:8px;height:8px;border-radius:50%;background:var(--success);box-shadow:0 0 12px var(--success)}.stats{display:grid;grid-template-columns:minmax(180px,320px);gap:14px;margin-bottom:18px}.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}.stat-value{font-size:28px;font-weight:800;margin-top:8px}.admin-grid{display:grid;grid-template-columns:minmax(320px,1fr) minmax(320px,1fr);gap:16px;margin-bottom:18px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}.panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}.panel-title{font-size:15px;font-weight:800}.panel-desc{font-size:12px;color:var(--muted);margin-top:4px}.accounts-head{display:flex;justify-content:space-between;align-items:center;margin:22px 0 12px}.pending-empty{display:flex;align-items:center;justify-content:space-between;gap:10px;width:320px;max-width:100%;border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:12px 16px;margin-bottom:18px}.accounts-list{display:grid;grid-template-columns:1fr;gap:12px}.item{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;word-break:break-all}.item-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.item-phone{font-size:16px;font-weight:800}.item-code{font-family:ui-monospace,monospace;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:9px 10px;margin:13px 0}.account-meta{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:10px 0 14px}.account-meta .small{background:var(--panel2);border-radius:7px;padding:7px}.switch-row{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding-top:13px;margin-top:12px}.switch{position:relative;display:inline-block;width:42px;height:23px}.switch input{opacity:0;width:0;height:0}.slider{position:absolute;inset:0;background:#8b95a7;border-radius:20px;cursor:pointer}.slider:before{content:"";position:absolute;width:17px;height:17px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}.switch input:checked+.slider{background:var(--success)}.switch input:checked+.slider:before{transform:translateX(19px)}@media(max-width:900px){.dashboard{grid-template-columns:1fr}.sidebar{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);padding:10px 12px;display:block}.brand{padding:5px 10px 10px}.brand small,.nav-label{display:none}.nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.nav-item{white-space:normal;justify-content:center;text-align:center;margin:0;padding:10px 8px}.sidebar-bottom{position:static;margin-top:5px}.sidebar-bottom .nav-item{width:100%}.main{padding:18px}.stats,.admin-grid{grid-template-columns:1fr}.pending-empty{width:100%}.accounts-list{grid-template-columns:1fr}}.form-panel{max-width:900px}.bulk-panel{margin:18px 0}.bulk-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px}.bulk-option{display:flex;align-items:center;gap:9px;border:1px solid var(--line);background:var(--panel2);padding:10px;border-radius:9px;font-size:13px}.bulk-option input{width:auto;margin:0}.bulk-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}@media(max-width:640px){.topbar{align-items:flex-start;gap:10px}.row{grid-template-columns:1fr}.account-meta{grid-template-columns:1fr}.item-top{flex-direction:column}.topbar h1{font-size:21px}}.admin-grid .form-panel{max-width:none}.accounts-toolbar{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin:0 0 16px}.code-filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}.code-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:999px;padding:7px 12px;font-size:12px;font-weight:650;text-decoration:none}.code-chip:hover,.code-chip.active{border-color:var(--text)}.code-chip .n{color:var(--muted)}.accounts-toolbar .button,.accounts-toolbar button,.item-actions .button,.item-actions button,.item-actions .button.danger,.item-actions button.danger,.accounts-toolbar .button.primary,.accounts-toolbar button.primary{background:var(--panel);color:var(--text);border-color:var(--line)}.random-field{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.random-field input[type="number"]{width:96px;margin:0}.item-check{display:flex;align-items:flex-start;gap:12px}.item-check >input{width:auto;margin:6px 0 0}.tag-list,.download-list{display:flex;flex-direction:column;gap:8px}.tag-row{display:grid;grid-template-columns:minmax(140px,240px) minmax(0,1fr);gap:10px;align-items:center;border:1px solid var(--line);background:var(--panel2);border-radius:9px;padding:10px}.tag-row input{margin:0}.select-all-row{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:650}.select-all-row input{width:auto;margin:0}@media(max-width:640px){.tag-row{grid-template-columns:1fr}.accounts-toolbar{align-items:flex-start}.row-actions{flex-direction:column;align-items:stretch}}@media(max-width:900px){input,select,textarea{font-size:16px!important}}.dash-accounts-title-row{display:flex;align-items:center;gap:2px}.dash-accounts-title{font-size:15px;font-weight:800;line-height:1}.dash-tool{appearance:none;border:0;background:transparent;color:var(--text);padding:8px 6px;margin:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;border-radius:0;box-shadow:none;line-height:0}.dash-tool:hover,.dash-tool:focus,.dash-tool:active{border:0;background:transparent;box-shadow:none;transform:none;outline:none}.dash-tool svg{display:block}.dash-eye-open[hidden],.dash-eye-off[hidden]{display:none!important}.authz-add-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:start}.authz-add-form>input{margin:0;width:100%;min-width:0}.authz-add-form>.button{justify-self:start}.authz-scope{position:relative;width:76px}.authz-scope-btn{width:100%;display:flex;align-items:center;justify-content:center;gap:4px;text-align:center;margin:0;padding:9px 10px}.authz-scope-menu{position:absolute;top:calc(100% + 6px);right:0;width:220px;max-width:80vw;z-index:40;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.18);padding:6px}.authz-scope-menu[hidden]{display:none!important}.authz-scope-option{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;border:0;background:transparent;color:var(--text);text-align:left;padding:10px;border-radius:8px;font-size:13px;cursor:pointer;box-shadow:none}.authz-scope-option:hover{background:var(--panel2);transform:none;border:0}.authz-scope-check{visibility:hidden;color:var(--accent);font-weight:800}.authz-scope-option[aria-selected="true"] .authz-scope-check{visibility:visible}
 """
 GETCODE_TEMPLATE = ("""<!doctype html>
 <html lang="zh-CN">
@@ -2851,6 +2975,10 @@ def load_meta(account_id):
     data.setdefault("device", None)
     data.setdefault("allow_session_download", True)
     data["allow_session_download"] = bool(data.get("allow_session_download", True))
+    try:
+        data["added_by"] = int(data.get("added_by") or 0)
+    except (TypeError, ValueError):
+        data["added_by"] = 0
     data["id"] = account_id
     return data
 
@@ -2870,7 +2998,8 @@ def save_meta(account_id, meta):
         "created_at": meta.get("created_at", 0),
         "last_login_at": meta.get("last_login_at", 0),
         "device": normalize_device(meta.get("device")),
-        "allow_session_download": bool(meta.get("allow_session_download", True))
+        "allow_session_download": bool(meta.get("allow_session_download", True)),
+        "added_by": meta.get("added_by", 0)
     }
     try:
         clean["api_id"] = int(clean["api_id"] or DEFAULT_API_ID)
@@ -2880,6 +3009,10 @@ def save_meta(account_id, meta):
         clean["latest_code_ts"] = float(clean["latest_code_ts"] or 0)
     except Exception:
         clean["latest_code_ts"] = 0
+    try:
+        clean["added_by"] = int(clean["added_by"] or 0)
+    except Exception:
+        clean["added_by"] = 0
     try:
         clean["created_at"] = float(clean["created_at"] or 0)
     except Exception:
@@ -3109,11 +3242,14 @@ async def ensure_client(account_id):
                                     # panel-only accounts. Never the code
                                     # digits, only that a code arrived.
                                     _label = display_phone(meta)
+                                    _added_by = _account_added_by(meta)
                                     threading.Thread(
                                         target=push.send_push,
                                         kwargs={"title": "TG接码",
                                                 "body": "{0}：收到新的登录验证码，请打开面板查看".format(_label),
-                                                "tag": "panel-code", "url": "/admin"},
+                                                "tag": "panel-code", "url": "/admin",
+                                                "_filter": (lambda sub, ab=_added_by:
+                                                            _push_sub_visible(sub, ab))},
                                         daemon=True,
                                     ).start()
                             except Exception:
@@ -3372,6 +3508,26 @@ def display_phone(meta):
     return str((meta or {}).get("phone", "") or (meta or {}).get("id", ""))
 
 
+def mask_display_phone(meta):
+    """Desensitized display phone: country code + first 3 + **** +
+    last 4 of the subscriber number (+86-177****1195). Short numbers
+    keep only their last 4 visible."""
+    digits = stored_phone_digits((meta or {}).get("phone", ""))
+    if not digits:
+        return display_phone(meta)
+    for code in CALLING_CODES:
+        if digits.startswith(code) and len(digits) > len(code):
+            sub = digits[len(code):]
+            if len(sub) > 7:
+                return "+" + code + "-" + sub[:3] + "****" + sub[-4:]
+            if len(sub) > 4:
+                return "+" + code + "-****" + sub[-4:]
+            return "+" + code + "-****"
+    if len(digits) > 7:
+        return "+" + digits[:3] + "****" + digits[-4:]
+    return "+****" + digits[-4:]
+
+
 def phone_folder_name(meta):
     digits = stored_phone_digits((meta or {}).get("phone", ""))
     if digits:
@@ -3577,7 +3733,7 @@ def build_import_entries(upload_name, file_content):
     return entries, None
 
 
-async def import_authorized_session(file_content, phone_input, pwd_input, tag_input, api_id, api_hash, platform, device):
+async def import_authorized_session(file_content, phone_input, pwd_input, tag_input, api_id, api_hash, platform, device, added_by=0):
     tmp_base = os.path.join(SESSIONS_DIR, "_import_{0}".format(uuid.uuid4().hex))
     try:
         with open(tmp_base + ".session", "wb") as f:
@@ -3606,6 +3762,11 @@ async def import_authorized_session(file_content, phone_input, pwd_input, tag_in
     if not is_safe_account_id(account_id):
         account_id = str(uuid.uuid4())
     old_meta = load_meta(account_id)
+    if old_meta is not None and not _meta_visible_to(added_by, old_meta):
+        # Re-importing over an account outside the importer's scope
+        # would hijack it; refuse without naming the owner.
+        remove_session_files(tmp_base)
+        return {"ok": False, "error": "该账号已存在，无法导入。"}
     created_at = 0
     if old_meta:
         try:
@@ -3645,7 +3806,8 @@ async def import_authorized_session(file_content, phone_input, pwd_input, tag_in
         "created_at": created_at,
         "last_login_at": time.time(),
         "device": device,
-        "allow_session_download": True
+        "allow_session_download": True,
+        "added_by": _account_added_by(old_meta) if old_meta else added_by
     })
     return {"ok": True, "phone": clean_phone, "id": account_id}
 
@@ -3922,33 +4084,190 @@ var s=document.createElement("script");s.src="https://telegram.org/js/telegram-w
 MINIAPP_PANEL_HTML = """<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>\u9762\u677f</title><script src="https://telegram.org/js/telegram-web-app.js"></script><style>body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:#0b0d12;color:#e8eaf2;display:flex;align-items:center;justify-content:center;min-height:100vh}#msg{padding:24px;text-align:center;font-size:15px;line-height:1.6}</style></head><body><div id="msg">\u6b63\u5728\u6253\u5f00\u9762\u677f\u2026</div><form id="f" method="post" action="/api/panel-auth" style="display:none"><input type="hidden" name="init_data" id="init_data"></form><script>(function(){var tg=window.Telegram&&Telegram.WebApp;var msg=document.getElementById("msg");if(!tg){msg.textContent="\u8bf7\u5728 Telegram \u91cc\u6253\u5f00\u672c\u9875\u3002";return}try{tg.ready()}catch(e){}try{tg.expand()}catch(e){}try{if(tg.requestFullscreen)tg.requestFullscreen()}catch(e){}var initData=tg.initData||"";if(!initData){msg.textContent="\u8eab\u4efd\u6821\u9a8c\u5931\u8d25\uFF0C\u8bf7\u4ece\u673a\u5668\u4eba\u91cc\u91cd\u65b0\u6253\u5f00\u3002";return}document.getElementById("init_data").value=initData;try{sessionStorage.setItem("tgMini","1")}catch(e){}try{if(tg.disableVerticalSwipes)tg.disableVerticalSwipes()}catch(e){}document.getElementById("f").submit()})();</script></body></html>"""
 
 
+# Dashboard account-list tools (search / mask / expand). The script
+# ships inside the dashboard content (not admin_scripts) so the Mini
+# App fetch-and-swap navigation re-executes it on the fresh DOM; the
+# data-dash-bound flag keeps a re-run from double-binding. Mask state
+# persists in localStorage; search always matches the full number
+# (data-search) even while the display is masked.
+DASH_ACCOUNTS_SCRIPT = r"""<script>(function(){
+var root=document.getElementById("dash-accounts");
+if(!root||root.getAttribute("data-dash-bound")==="1")return;
+root.setAttribute("data-dash-bound","1");
+var items=Array.prototype.slice.call(root.querySelectorAll(".dash-account"));
+var searchBtn=document.getElementById("dash-search-btn");
+var eyeBtn=document.getElementById("dash-eye-btn");
+var triBtn=document.getElementById("dash-expand-btn");
+var searchRow=document.getElementById("dash-search-row");
+var searchInput=document.getElementById("dash-search-input");
+var emptyEl=document.getElementById("dash-search-empty");
+var expanded=false;
+var masked=false;
+try{masked=localStorage.getItem("tgDashMasked")==="1";}catch(e){}
+function applyMask(){
+  items.forEach(function(it){
+    var ph=it.querySelector(".dash-phone");
+    if(!ph)return;
+    ph.textContent=masked?ph.getAttribute("data-masked"):ph.getAttribute("data-full");
+  });
+  if(eyeBtn){eyeBtn.setAttribute("aria-pressed",masked?"true":"false");eyeBtn.title=masked?"显示号码":"脱敏显示";var eyeOpen=eyeBtn.querySelector(".dash-eye-open");var eyeOff=eyeBtn.querySelector(".dash-eye-off");if(eyeOpen)eyeOpen.hidden=masked;if(eyeOff)eyeOff.hidden=!masked;}
+}
+function apply(){
+  var q=searchInput?searchInput.value.replace(/\s+/g,"").toLowerCase():"";
+  var qDigits=q.replace(/\D/g,"");
+  var shown=0;
+  items.forEach(function(it,idx){
+    var hay=(it.getAttribute("data-search")||"").toLowerCase();
+    var match=!q||hay.indexOf(q)>=0||(qDigits&&hay.replace(/\D/g,"").indexOf(qDigits)>=0);
+    var visible=q?match:(expanded||idx<5);
+    it.style.display=visible?"":"none";
+    if(visible)shown++;
+  });
+  if(emptyEl)emptyEl.style.display=(q&&shown===0)?"":"none";
+  if(triBtn){
+    triBtn.setAttribute("aria-expanded",expanded?"true":"false");
+    triBtn.title=expanded?"收起":"展开全部";
+    var tri=triBtn.querySelector(".dash-tri");
+    if(tri)tri.style.transform=expanded?"rotate(180deg)":"";
+  }
+}
+if(searchBtn&&searchRow)searchBtn.addEventListener("click",function(){
+  var open=searchRow.style.display!=="none";
+  searchRow.style.display=open?"none":"";
+  if(open&&searchInput){searchInput.value="";apply();}
+  else if(searchInput)searchInput.focus();
+});
+if(searchInput)searchInput.addEventListener("input",apply);
+var clearBtn=document.getElementById("dash-search-clear");
+if(clearBtn)clearBtn.addEventListener("click",function(){
+  if(searchInput)searchInput.value="";
+  if(searchRow)searchRow.style.display="none";
+  apply();
+});
+if(eyeBtn)eyeBtn.addEventListener("click",function(){
+  masked=!masked;
+  try{localStorage.setItem("tgDashMasked",masked?"1":"0");}catch(e){}
+  applyMask();
+});
+if(triBtn)triBtn.addEventListener("click",function(){expanded=!expanded;apply();});
+applyMask();apply();
+})();</script>"""
+
+DASH_ICON_SEARCH = ('<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+                    'stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle>'
+                    '<line x1="16.5" y1="16.5" x2="21" y2="21"></line></svg>')
+DASH_ICON_EYE = ('<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+                 'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+                 '<path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"></path>'
+                 '<circle cx="12" cy="12" r="3"></circle></svg>')
+DASH_ICON_EYE_OFF = ('<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+                     'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+                     '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94'
+                     'M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19'
+                     'm-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>'
+                     '<line x1="1" y1="1" x2="23" y2="23"></line></svg>')
+DASH_ICON_TRI = ('<svg class="dash-tri" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" '
+                 'style="transition:transform .15s"><path d="M12 16L4 7h16z"></path></svg>')
+
+
+
+# Custom scope dropdown for the 添加授权 form: the closed control only
+# shows 权限 (box about the size of the 移除 button); detailed texts
+# appear in the opened menu. Ships inside the dashboard content so
+# Mini App fetch-and-swap re-executes it; data-authz-bound prevents
+# double-binding on a re-run.
+AUTHZ_SCOPE_SCRIPT = r"""<script>(function(){
+var wrap=document.querySelector(".authz-scope");
+if(!wrap||wrap.getAttribute("data-authz-bound")==="1")return;
+wrap.setAttribute("data-authz-bound","1");
+var btn=wrap.querySelector(".authz-scope-btn");
+var menu=wrap.querySelector(".authz-scope-menu");
+var hidden=wrap.querySelector(".authz-scope-value");
+var opts=Array.prototype.slice.call(wrap.querySelectorAll(".authz-scope-option"));
+function close(){menu.hidden=true;btn.setAttribute("aria-expanded","false");}
+function open(){menu.hidden=false;btn.setAttribute("aria-expanded","true");}
+btn.addEventListener("click",function(e){e.stopPropagation();if(menu.hidden)open();else close();});
+opts.forEach(function(o){o.addEventListener("click",function(){
+  hidden.value=o.getAttribute("data-scope");
+  opts.forEach(function(x){x.setAttribute("aria-selected",x===o?"true":"false");});
+  close();
+});});
+document.addEventListener("click",function(e){
+  if(!wrap.isConnected)return;
+  if(!wrap.contains(e.target))close();
+});
+document.addEventListener("keydown",function(e){
+  if(!wrap.isConnected)return;
+  if(e.key==="Escape")close();
+});
+})();</script>"""
+
 def _panel_admins_html():
-    """Dashboard section: manage the Mini App panel admins (TGIDs)."""
-    owner = _panel_owner_id()
+    """Dashboard 授权管理 section (owner / password login only).
+
+    Each authorized TGID carries a scope: "own" （仅查看本人添加的账号）
+    or "all" （查看全部账号）. The 权限管理 button expands an inline
+    scope picker; saving posts to /admin/panel-admins/scope and takes
+    effect on the next request (live sessions are not kicked)."""
+    # No owner card: the owner/password login always has full access
+    # and manages this section, but is not listed in it.
     admins = _load_panel_admins()
+    scope_labels = {"own": "仅本人账号", "all": "全部账号"}
     rows = ""
-    if owner:
-        rows += '<div class="item"><div class="item-top"><div class="item-phone">\u673a\u5668\u4eba\u4e3b\u4eba \u00b7 {0}</div><div class="item-actions"><span class="small">\u59cb\u7ec8\u6709\u6743\u9650</span></div></div></div>'.format(owner)
-    for tgid in admins:
+    for entry in admins:
+        tgid = entry["tgid"]
+        scope = entry["scope"]
+        own_checked = " checked" if scope == "own" else ""
+        all_checked = " checked" if scope == "all" else ""
         rows += (
-            '<div class="item"><div class="item-top"><div class="item-phone">{0}</div>'
-            '<div class="item-actions"><form method="post" action="/admin/panel-admins/remove" class="inline-form">'
+            '<div class="item"><div class="item-top"><div>'
+            '<div class="item-phone">{0}</div>'
+            '<div class="small">授权范围：{1}</div></div>'
+            '<div class="item-actions">'
+            '<button class="button" type="button" data-authz-perm="{0}" '
+            'onclick="var e=document.getElementById(\'authz-perm-{0}\');'
+            'e.style.display=e.style.display===\'none\'?\'block\':\'none\'">权限管理</button>'
+            '<form method="post" action="/admin/panel-admins/remove" class="inline-form">'
             '<input type="hidden" name="tgid" value="{0}">'
-            '<button class="button" type="submit">\u79fb\u9664</button></form></div></div></div>'
-        ).format(tgid)
+            '<button class="button" type="submit">移除</button></form></div></div>'
+            '<div id="authz-perm-{0}" style="display:none;margin-top:12px">'
+            '<form method="post" action="/admin/panel-admins/scope">'
+            '<input type="hidden" name="tgid" value="{0}">'
+            '<label class="bulk-option" style="margin-bottom:8px">'
+            '<input type="radio" name="scope" value="own"{2}><span>仅查看本人添加的账号</span></label>'
+            '<label class="bulk-option" style="margin-bottom:8px">'
+            '<input type="radio" name="scope" value="all"{3}><span>查看全部账号</span></label>'
+            '<div class="actions"><button class="button primary" type="submit">保存</button>'
+            '<button class="button" type="button" '
+            'onclick="document.getElementById(\'authz-perm-{0}\').style.display=\'none\'">取消</button>'
+            '</div></form></div></div>'
+        ).format(tgid, scope_labels.get(scope, scope), own_checked, all_checked)
     if not rows:
-        rows = '<div class="panel"><div class="small">\u6682\u65e0\u5c0f\u7a0b\u5e8f\u7ba1\u7406\u5458\u3002</div></div>'
+        rows = '<div class="panel"><div class="small">暂无授权用户。</div></div>'
     return (
-        '<div class="accounts-head"><div><div class="panel-title">\u5c0f\u7a0b\u5e8f\u7ba1\u7406\u5458</div>'
-        '<div class="panel-desc">\u628a TGID \u52a0\u8fdb\u6765\uFF0C\u5bf9\u65b9\u5c31\u80fd\u5728 Telegram \u5c0f\u7a0b\u5e8f\u91cc\u6253\u5f00\u8fd9\u4e2a\u9762\u677f\uFF0C\u770b\u5230\u4f60\u8fd9 5 \u4e2a\u8d26\u53f7\u3002</div></div></div>'
+        '<div class="accounts-head"><div><div class="panel-title">授权管理</div>'
+        '<div class="panel-desc">把 TGID 加进来，对方就能在 Telegram 小程序里打开这个面板，并按授权范围查看账号：'
+        '仅查看本人添加的账号，或查看全部账号。</div></div></div>'
         '<div class="accounts-list">{0}</div>'
         '<div class="panel" style="margin-top:12px">'
-        '<div class="panel-title">\u6dfb\u52a0\u7ba1\u7406\u5458</div>'
-        '<form method="post" action="/admin/panel-admins/add" class="tag-form" style="margin-top:12px">'
-        '<input type="text" name="tgid" inputmode="numeric" placeholder="TGID\uFF0C\u4f8b\u5982 123456789" required>'
-        '<button class="button primary" type="submit">\u6dfb\u52a0</button></form></div>'
-    ).format(rows)
-
+        '<div class="panel-title">添加授权</div>'
+        '<form method="post" action="/admin/panel-admins/add" class="authz-add-form" style="margin-top:12px">'
+        '<input type="text" name="tgid" inputmode="numeric" placeholder="TGID，例如 123456789" required>'
+        '<div class="authz-scope">'
+        '<input type="hidden" name="scope" class="authz-scope-value" value="own">'
+        '<button class="button authz-scope-btn" type="button" aria-haspopup="listbox" aria-expanded="false">'
+        '<span>权限</span>'
+        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+        'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+        '<path d="M6 9l6 6 6-6"></path></svg></button>'
+        '<div class="authz-scope-menu" role="listbox" hidden>'
+        '<button class="authz-scope-option" type="button" role="option" data-scope="own" aria-selected="true">'
+        '<span>仅查看本人添加的账号</span><span class="authz-scope-check">✓</span></button>'
+        '<button class="authz-scope-option" type="button" role="option" data-scope="all" aria-selected="false">'
+        '<span>查看全部账号</span><span class="authz-scope-check">✓</span></button>'
+        '</div></div>'
+        '<button class="button primary" type="submit">添加</button></form></div>'
+    ).format(rows) + AUTHZ_SCOPE_SCRIPT
 
 def admin_scripts(extra=""):
     platform_data = {key: (None if value is None else [value[0], value[1]]) for key, value in PLATFORM_API.items()}
@@ -4124,6 +4443,13 @@ class Handler(BaseHTTPRequestHandler):
         with admin_sessions_lock:
             return admin_sessions.get(self._get_admin_session_token())
 
+    def _viewer_tgid(self):
+        """Viewer identity for account-visibility filtering: 0 =
+        password login, else the authorized TGID. Only call on
+        routes already gated by _admin_logged_in."""
+        who = self._admin_session_tgid()
+        return 0 if who is None else who
+
     def _send_bytes(self, data, content_type, cache_control=None):
         self.send_response(200)
         self.send_header("Content-Type", content_type)
@@ -4198,6 +4524,13 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
             if meta is None or not os.path.exists(session_path(account_id)):
                 self._send_html(404, "页面不存在")
                 return
+            if self._admin_logged_in() and not _meta_visible_to(self._viewer_tgid(), meta):
+                # A logged-in viewer outside this account's scope gets
+                # the same 404 as a nonexistent account. (The bare
+                # /getcode/<uuid> link itself stays a capability link
+                # for whoever the owner copied it to.)
+                self._send_html(404, "页面不存在")
+                return
 
             async def prepare_page():
                 client = await ensure_client(account_id)
@@ -4260,6 +4593,9 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
             if meta is None or not meta.get("allow_session_download", True):
                 self._send_html(403, "会话下载已禁用。")
                 return
+            if self._admin_logged_in() and not _meta_visible_to(self._viewer_tgid(), meta):
+                self._send_html(404, "页面不存在")
+                return
             path_to_session = session_path(account_id)
             if not os.path.isfile(path_to_session):
                 self._send_html(404, "页面不存在")
@@ -4271,7 +4607,7 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
                 self._send_html(500, "下载失败。")
             return
         if path == "/admin/phone_detect_status":
-            if not self._admin_logged_in():
+            if not self._admin_logged_in() or _viewer_scope(self._viewer_tgid()) != "all":
                 self._send_json({"running": False, "finished": False, "total": 0, "done": 0, "changed": 0, "current": ""})
                 return
             with PHONE_DETECT_LOCK:
@@ -4338,7 +4674,7 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
                 return
             if path == "/admin/accounts":
                 base_url = self._get_base_url()
-                accounts = list_accounts()
+                accounts = _visible_metas(self._viewer_tgid(), list_accounts())
                 query = parse_qs(urlparse(self.path).query)
                 selected_cc = str(get_first(query, "cc", "") or "").strip()
                 selected_tag = str(get_first(query, "tag", "") or "").strip()
@@ -4427,11 +4763,11 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
                     '<div class="accounts-toolbar"><div class="tag-form"><input type="text" name="tag" placeholder="为所选账号批量设置标签">'
                     '<button type="submit" formaction="/admin/bulk_tag">设置标签</button></div></div></form>'
                     '<div id="account-items" class="accounts-list">{1}</div>'
-                ).format(chips, account_body, _guard_pending_box_html("/admin/accounts"))
+                ).format(chips, account_body, _guard_pending_box_html("/admin/accounts", viewer_tgid=self._viewer_tgid()))
                 self._send_html(200, admin_page("账号", content, scripts, "accounts"))
                 return
             if path == "/admin/session_download_page":
-                accounts = list_accounts()
+                accounts = _visible_metas(self._viewer_tgid(), list_accounts())
                 options = ""
                 for meta in accounts:
                     account_id = str(meta.get("id", ""))
@@ -4457,7 +4793,7 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
             if path == "/admin/phone_edit":
                 query = parse_qs(urlparse(self.path).query)
                 msg = str(get_first(query, "msg", "") or "").strip()
-                accounts = list_accounts()
+                accounts = _visible_metas(self._viewer_tgid(), list_accounts())
                 rows = ""
                 for meta in accounts:
                     account_id = str(meta.get("id", ""))
@@ -4501,7 +4837,7 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
                 self._send_html(200, admin_page("手机号", content, scripts + PHONE_SCRIPT, "phone"))
                 return
             if path == "/admin/twofa_edit":
-                accounts = list_accounts()
+                accounts = _visible_metas(self._viewer_tgid(), list_accounts())
                 rows = ""
                 options = ""
                 for meta in accounts:
@@ -4534,7 +4870,7 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
                 self._send_html(200, admin_page("2FA", content, scripts, "twofa"))
                 return
             if path == "/admin/tags":
-                accounts = list_accounts()
+                accounts = _visible_metas(self._viewer_tgid(), list_accounts())
                 rows = ""
                 for meta in accounts:
                     account_id = str(meta.get("id", ""))
@@ -4556,6 +4892,9 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
                 self._send_html(200, admin_page("标签", content, scripts, "tags"))
                 return
             if path == "/admin/guard/import":
+                if self._viewer_tgid() not in (0, _panel_owner_id()):
+                    self._send_html(403, simple_page("无权访问", "<p>只有主人可以导入迁移状态。</p>"))
+                    return
                 content = (
                     '<section class="panel"><div class="panel-head"><div class="panel-title">导入迁移状态</div></div>'
                     '<p class="small">把 tools/migrate_d1_to_local.mjs 导出的 guardian_state.json 上传到面板，'
@@ -4572,15 +4911,15 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
                 nxt = (q.get("next") or ["/admin"])[0]
                 if not nxt.startswith("/admin"):
                     nxt = "/admin"
-                self._send_html(200, _guard_pending_box_html(nxt, live=False), no_cache=True)
+                self._send_html(200, _guard_pending_box_html(nxt, live=False, viewer_tgid=self._viewer_tgid()), no_cache=True)
                 return
             if path == "/admin/guard/detail-pending":
                 q = parse_qs(urlparse(self.path).query)
                 acct_phone = (q.get("account") or [""])[0]
-                self._send_html(200, _guard_detail_pending_fragment(acct_phone), no_cache=True)
+                self._send_html(200, _guard_detail_pending_fragment(acct_phone, viewer_tgid=self._viewer_tgid()), no_cache=True)
                 return
             if path == "/admin/guard/list-rows":
-                self._send_html(200, _guard_list_rows_fragment(), no_cache=True)
+                self._send_html(200, _guard_list_rows_fragment(viewer_tgid=self._viewer_tgid()), no_cache=True)
                 return
             if path == "/admin/guard":
                 q = parse_qs(urlparse(self.path).query)
@@ -4589,17 +4928,30 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
                 notice = (q.get("notice") or [""])[0]
                 if (q.get("added") or [""])[0]:
                     notice = "已提交添加保护，守护将在下次同步时接管（约 2 分钟内）。"
-                content = guard_page_html(account=account, confirm_remove=confirm_remove, notice=notice)
+                content = guard_page_html(account=account, confirm_remove=confirm_remove, notice=notice, viewer_tgid=self._viewer_tgid())
                 self._send_html(200, admin_page("反登录", content, scripts, "guard"))
                 return
-            accounts = list_accounts()
+            viewer = self._viewer_tgid()
+            accounts = _visible_metas(viewer, list_accounts())
             items = ""
             for meta in accounts:
                 account_id = str(meta.get("id", ""))
                 safe_id = html_escape(account_id, quote=True)
                 safe_phone = html_escape(display_phone(meta))
-                items += '<div class="item"><div class="item-top"><div class="item-phone">{0}</div><div class="item-actions"><a class="button" href="/getcode/{1}">打开</a></div></div></div>'.format(safe_phone, safe_id)
+                safe_masked = html_escape(mask_display_phone(meta), quote=True)
+                search_key = html_escape(
+                    (stored_phone_digits(meta.get("phone", "")) + " "
+                     + str(meta.get("tag", "") or "")).strip(), quote=True)
+                items += ('<div class="item dash-account" data-search="{3}"><div class="item-top">'
+                          '<div class="item-phone dash-phone" data-full="{0}" data-masked="{2}">{0}</div>'
+                          '<div class="item-actions"><a class="button" href="/getcode/{1}">打开</a></div></div></div>'
+                          ).format(safe_phone, safe_id, safe_masked, search_key)
             account_body = items or '<div class="panel"><div class="small">暂无账号。</div></div>'
+            tri_button = ""
+            if len(accounts) > 5:
+                tri_button = ('<button class="dash-tool" type="button" id="dash-expand-btn" '
+                              'aria-expanded="false" title="展开全部" aria-label="展开或收起账号列表">'
+                              + DASH_ICON_TRI + '</button>')
             content = (
                 '<div class="topbar"><div><h1>仪表盘</h1>'
                 '<div class="subtitle">Telegram 账号与会话管理</div></div>'
@@ -4607,12 +4959,32 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
                 '<div class="stats"><div class="stat"><div class="label">账号总数</div>'
                 '<div class="stat-value">{0}</div></div></div>'
                 '{2}'
-                '<div class="accounts-head"><div><div class="panel-title">账号</div>'
+                '<div id="dash-accounts" data-dash-count="{0}">'
+                '<div class="accounts-head"><div>'
+                '<div class="dash-accounts-title-row">'
+                '<span class="panel-title dash-accounts-title">账号</span>'
+                '<button class="dash-tool" type="button" id="dash-search-btn" title="搜索账号" aria-label="搜索账号">'
+                + DASH_ICON_SEARCH + '</button>'
+                '<button class="dash-tool" type="button" id="dash-eye-btn" title="脱敏显示" '
+                'aria-label="切换手机号脱敏显示" aria-pressed="false">'
+                '<span class="dash-eye-open">' + DASH_ICON_EYE + '</span>'
+                '<span class="dash-eye-off" hidden>' + DASH_ICON_EYE_OFF + '</span></button>'
+                + tri_button +
+                '</div>'
                 '<div class="panel-desc">打开某个账号的接码页面。</div></div>'
                 '<a class="button primary" href="/admin/add_account">添加账号</a></div>'
+                '<div id="dash-search-row" style="display:none;margin:0 0 12px">'
+                '<div class="tag-form"><input type="text" id="dash-search-input" '
+                'placeholder="按手机号或标签搜索" autocomplete="off">'
+                '<button class="button" type="button" id="dash-search-clear">清除</button></div></div>'
                 '<div class="accounts-list">{1}</div>'
-            ).format(len(accounts), account_body, _guard_pending_box_html())
-            content += _panel_admins_html()
+                '<div class="panel" id="dash-search-empty" style="display:none">'
+                '<div class="small">没有匹配的账号。</div></div>'
+                '</div>'
+            ).format(len(accounts), account_body,
+                     _guard_pending_box_html(viewer_tgid=viewer)) + DASH_ACCOUNTS_SCRIPT
+            if viewer in (0, _panel_owner_id()):
+                content += _panel_admins_html()
             self._send_html(200, admin_page("仪表盘", content, scripts, "dash"))
             return
         self._redirect("/admin")
@@ -4671,9 +5043,9 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
                 )
             else:
                 if user_id:
-                    deny_body = '<p>这个 Telegram 账号没有面板权限。</p><p>你的 TGID 是 {0}。</p><p>请联系管理员，把这个 TGID 加进小程序管理员列表。</p>'.format(html_escape(str(user_id)))
+                    deny_body = '<p>这个 Telegram 账号没有面板权限。</p><p>你的 TGID 是 {0}。</p><p>请联系主人，把这个 TGID 加进授权管理列表。</p>'.format(html_escape(str(user_id)))
                 else:
-                    deny_body = '<p>这个 Telegram 账号没有面板权限。</p><p>请联系管理员，把你的 TGID 加进小程序管理员列表。</p>'
+                    deny_body = '<p>这个 Telegram 账号没有面板权限。</p><p>请联系主人，把你的 TGID 加进授权管理列表。</p>'
                 page = simple_page(
                     "\u65e0\u6743\u8bbf\u95ee",
                     deny_body
@@ -4705,30 +5077,46 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
         if not self._admin_logged_in():
             self._redirect("/admin/login")
             return
-        if path in ("/admin/panel-admins/add", "/admin/panel-admins/remove"):
-            # Only the owner (Mini App) or a password login may manage
-            # Mini App admins; a TGID admin cannot promote/demote others.
+        if path in ("/admin/panel-admins/add", "/admin/panel-admins/remove",
+                    "/admin/panel-admins/scope"):
+            # 授权管理 is owner/password-only; an authorized TGID
+            # cannot grant, revoke or re-scope anyone (including
+            # itself). Scope changes apply on the next request and
+            # do not kick live sessions; removal still revokes them.
             who = self._admin_session_tgid()
             if who not in (0, _panel_owner_id()):
-                self._send_html(403, simple_page("\u65e0\u6743\u8bbf\u95ee", "<p>\u53ea\u6709\u4e3b\u4eba\u53ef\u4ee5\u7ba1\u7406\u5c0f\u7a0b\u5e8f\u7ba1\u7406\u5458\u3002</p>"))
+                self._send_html(403, simple_page("无权访问", "<p>只有主人可以管理授权。</p>"))
                 return
             try:
                 tgid = int(get_first(data, "tgid", "").strip())
             except (TypeError, ValueError):
                 tgid = 0
+            scope = get_first(data, "scope", "own").strip().lower()
+            if scope not in PANEL_ADMIN_SCOPES:
+                scope = "own"
             with file_lock:
                 admins = _load_panel_admins()
                 if path.endswith("/add"):
-                    if tgid > 0 and tgid not in admins:
-                        admins.append(tgid)
+                    if tgid > 0 and tgid != _panel_owner_id():
+                        admins = [a for a in admins if a["tgid"] != tgid]
+                        admins.append({"tgid": tgid, "scope": scope})
                         _save_panel_admins(admins)
+                elif path.endswith("/scope"):
+                    if tgid and any(a["tgid"] == tgid for a in admins):
+                        _save_panel_admins([
+                            {"tgid": a["tgid"],
+                             "scope": scope if a["tgid"] == tgid else a["scope"]}
+                            for a in admins])
                 elif tgid:
-                    _save_panel_admins([a for a in admins if a != tgid])
+                    _save_panel_admins([a for a in admins if a["tgid"] != tgid])
             if path.endswith("/remove") and tgid:
                 _revoke_admin_sessions_of(tgid)
             self._redirect("/admin")
             return
         if path == "/admin/guard/import-state":
+            if self._viewer_tgid() not in (0, _panel_owner_id()):
+                self._send_json_status(403, {"ok": False, "error": "forbidden"})
+                return
             # One-time cutover import: write a D1-migrated state file
             # (produced by tools/migrate_d1_to_local.mjs) into the
             # panel volume. Admin-only (the gate above). The file holds
@@ -4765,6 +5153,8 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
             return
         if path == "/admin/guard/refresh":
             phone = get_first(data, "phone", "").strip()
+            if phone and not _phone_visible_to(self._viewer_tgid(), phone):
+                phone = ""
             try:
                 guardian.refresh_pending()
             except Exception:
@@ -4773,6 +5163,9 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
             return
         if path == "/admin/guard/probe":
             phone = get_first(data, "phone", "").strip()
+            if phone and not _phone_visible_to(self._viewer_tgid(), phone):
+                self._send_html(200, _guard_error_page("操作失败，请重试。", viewer_tgid=self._viewer_tgid()))
+                return
             if phone:
                 try:
                     asyncio.run_coroutine_threadsafe(guardian.probe_flood_now(phone), main_loop)
@@ -4782,6 +5175,9 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
             return
         if path == "/admin/guard/decision":
             phone = get_first(data, "phone", "").strip()
+            if phone and not _phone_visible_to(self._viewer_tgid(), phone):
+                self._send_html(200, _guard_error_page("操作失败，请重试。", viewer_tgid=self._viewer_tgid()))
+                return
             kind = get_first(data, "kind", "").strip()
             if phone and kind in ("device_allow", "device_revoke"):
                 h = get_first(data, "hash", "").strip()
@@ -4815,6 +5211,9 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
             return
         if path == "/admin/guard/revoke-session":
             phone = get_first(data, "phone", "").strip()
+            if phone and not _phone_visible_to(self._viewer_tgid(), phone):
+                self._send_html(200, _guard_error_page("操作失败，请重试。", viewer_tgid=self._viewer_tgid()))
+                return
             h = get_first(data, "hash", "").strip()
             notice = ""
             if phone and h:
@@ -4837,6 +5236,9 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
             # Auto times (seconds; a unit suffix like 5m / 1h is allowed)
             # or the alerts switch, via the Worker's /guard-settings.
             phone = get_first(data, "phone", "").strip()
+            if phone and not _phone_visible_to(self._viewer_tgid(), phone):
+                self._send_html(200, _guard_error_page("操作失败，请重试。", viewer_tgid=self._viewer_tgid()))
+                return
             field = get_first(data, "field", "").strip()
             err = None
             if not phone or field not in ("auto_code_after", "auto_revoke_after", "alerts_enabled"):
@@ -4863,7 +5265,7 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
                     if not ok:
                         err = "保存失败，请重试。"
             if err:
-                self._send_html(200, _guard_error_page(err, account=phone))
+                self._send_html(200, _guard_error_page(err, account=phone, viewer_tgid=self._viewer_tgid()))
             else:
                 try:
                     guardian.refresh_pending()
@@ -4873,6 +5275,9 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
             return
         if path == "/admin/guard/pause":
             phone = get_first(data, "phone", "").strip()
+            if phone and not _phone_visible_to(self._viewer_tgid(), phone):
+                self._send_html(200, _guard_error_page("操作失败，请重试。", viewer_tgid=self._viewer_tgid()))
+                return
             paused = get_first(data, "paused", "") in ("1", "on", "true")
             ok = False
             if phone:
@@ -4881,7 +5286,7 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
                 except Exception:
                     ok = False
             if not ok:
-                self._send_html(200, _guard_error_page("操作失败，请重试。", account=phone))
+                self._send_html(200, _guard_error_page("操作失败，请重试。", account=phone, viewer_tgid=self._viewer_tgid()))
             else:
                 try:
                     guardian.refresh_pending()
@@ -4891,6 +5296,9 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
             return
         if path == "/admin/guard/sustain":
             phone = get_first(data, "phone", "").strip()
+            if phone and not _phone_visible_to(self._viewer_tgid(), phone):
+                self._send_html(200, _guard_error_page("操作失败，请重试。", viewer_tgid=self._viewer_tgid()))
+                return
             action = get_first(data, "action", "").strip()
             err = None
             if not phone or action not in ("on", "off"):
@@ -4916,7 +5324,7 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
                     if not ok:
                         err = "开启失败，请重试。"
             if err:
-                self._send_html(200, _guard_error_page(err, account=phone))
+                self._send_html(200, _guard_error_page(err, account=phone, viewer_tgid=self._viewer_tgid()))
             else:
                 try:
                     guardian.refresh_pending()
@@ -4928,6 +5336,9 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
             # Tag = the panel account's tag meta, written exactly the
             # way /admin/tags writes it (update_meta, stripped; "" clears).
             phone = get_first(data, "phone", "").strip()
+            if phone and not _phone_visible_to(self._viewer_tgid(), phone):
+                self._send_html(200, _guard_error_page("操作失败，请重试。", viewer_tgid=self._viewer_tgid()))
+                return
             tag = get_first(data, "tag", "").strip()
             err = None
             account_id = find_account_id_by_phone(phone) if phone else None
@@ -4939,7 +5350,7 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
                 except Exception:
                     err = "保存失败，请重试。"
             if err:
-                self._send_html(200, _guard_error_page(err, account=phone))
+                self._send_html(200, _guard_error_page(err, account=phone, viewer_tgid=self._viewer_tgid()))
             else:
                 try:
                     guardian.refresh_pending()
@@ -4949,6 +5360,9 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
             return
         if path == "/admin/guard/remove":
             phone = get_first(data, "phone", "").strip()
+            if phone and not _phone_visible_to(self._viewer_tgid(), phone):
+                self._send_html(200, _guard_error_page("操作失败，请重试。", viewer_tgid=self._viewer_tgid()))
+                return
             if not phone:
                 self._redirect("/admin/guard")
                 return
@@ -4960,7 +5374,7 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
             except Exception:
                 ok = False
             if not ok:
-                self._send_html(200, _guard_error_page("删除失败，请重试。", account=phone))
+                self._send_html(200, _guard_error_page("删除失败，请重试。", account=phone, viewer_tgid=self._viewer_tgid()))
             else:
                 try:
                     guardian.refresh_pending()
@@ -4970,10 +5384,13 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
             return
         if path == "/admin/guard/add":
             phone = get_first(data, "phone", "").strip()
+            if phone and not _phone_visible_to(self._viewer_tgid(), phone):
+                self._send_html(200, _guard_error_page("操作失败，请重试。", viewer_tgid=self._viewer_tgid()))
+                return
             ok = False
             if phone:
                 name = ""
-                for meta in list_accounts():
+                for meta in _visible_metas(self._viewer_tgid(), list_accounts()):
                     if stored_phone_digits(str(meta.get("phone", "") or "")) == stored_phone_digits(phone):
                         name = str(meta.get("tag", "") or "")
                         break
@@ -4982,7 +5399,7 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
                 except Exception:
                     ok = False
             if not ok:
-                self._send_html(200, _guard_error_page("添加保护失败，请重试。"))
+                self._send_html(200, _guard_error_page("添加保护失败，请重试。", viewer_tgid=self._viewer_tgid()))
             else:
                 try:
                     guardian.refresh_pending()
@@ -4995,7 +5412,7 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
             if not isinstance(sub, dict) or not sub.get("endpoint"):
                 self._send_json({"ok": False, "error": "bad subscription"})
             else:
-                self._send_json({"ok": bool(push.add_subscription(sub))})
+                self._send_json({"ok": bool(push.add_subscription(sub, tgid=self._viewer_tgid()))})
             return
         if path == "/api/push/unsubscribe":
             endpoint = data.get("endpoint") if isinstance(data, dict) else None
@@ -5037,6 +5454,7 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
                             pass
                         remove_session_files(old["tmp_base"])
                     pending_logins[phone] = {
+                        "added_by": self._viewer_tgid(),
                         "client": client,
                         "hash": result.phone_code_hash,
                         "api_id": api_id,
@@ -5138,6 +5556,15 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
                 if not is_safe_account_id(account_id):
                     account_id = str(uuid.uuid4())
                 old_meta = load_meta(account_id)
+                if old_meta is not None and not _meta_visible_to(
+                        pending.get("added_by", 0), old_meta):
+                    try:
+                        await client.disconnect()
+                    except Exception:
+                        pass
+                    remove_session_files(tmp_base)
+                    pending_logins.pop(phone, None)
+                    return message_page("错误", "该账号已存在，无法重复添加。")
                 created_at = 0
                 if old_meta:
                     try:
@@ -5178,7 +5605,9 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
                     "created_at": created_at,
                     "last_login_at": time.time(),
                     "device": pending.get("device"),
-                    "allow_session_download": True
+                    "allow_session_download": True,
+                    "added_by": (_account_added_by(old_meta) if old_meta
+                                 else pending.get("added_by", 0))
                 })
                 pending_logins.pop(phone, None)
                 return simple_page("登录成功", f'''
@@ -5228,7 +5657,8 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
                         entry_api_id,
                         entry_api_hash,
                         entry_platform,
-                        device
+                        device,
+                        added_by=self._viewer_tgid()
                     )
                     if result.get("ok"):
                         ok_count += 1
@@ -5257,14 +5687,14 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
             return
         if path == "/admin/save_session_download":
             selected = set(posted_account_ids(data))
-            for meta in list_accounts():
+            for meta in _visible_metas(self._viewer_tgid(), list_accounts()):
                 account_id = str(meta.get("id", ""))
                 if is_safe_account_id(account_id):
                     update_meta(account_id, allow_session_download=account_id in selected)
             self._redirect("/admin/session_download_page")
             return
         if path == "/admin/save_phone":
-            for meta in list_accounts():
+            for meta in _visible_metas(self._viewer_tgid(), list_accounts()):
                 account_id = str(meta.get("id", ""))
                 if not is_safe_account_id(account_id):
                     continue
@@ -5277,7 +5707,7 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
                 if PHONE_DETECT_JOB["running"]:
                     self._redirect("/admin/phone_edit?msg=" + quote("检测正在进行中。"))
                     return
-                ids = [str(m.get("id", "")) for m in list_accounts() if is_safe_account_id(str(m.get("id", "")))]
+                ids = [str(m.get("id", "")) for m in _visible_metas(self._viewer_tgid(), list_accounts()) if is_safe_account_id(str(m.get("id", "")))]
                 PHONE_DETECT_JOB["running"] = True
                 PHONE_DETECT_JOB["announce"] = False
                 PHONE_DETECT_JOB["total"] = len(ids)
@@ -5297,7 +5727,7 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
             return
         if path.startswith("/admin/phone_detect_one/"):
             account_id = path.split("/admin/phone_detect_one/", 1)[-1].strip("/")
-            if not is_safe_account_id(account_id):
+            if not is_safe_account_id(account_id) or not _account_id_visible_to(self._viewer_tgid(), account_id):
                 self._redirect("/admin/phone_edit")
                 return
 
@@ -5334,7 +5764,7 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
             checked = data.get("twofa_ids", [])
             if not isinstance(checked, list):
                 checked = [checked]
-            for meta in list_accounts():
+            for meta in _visible_metas(self._viewer_tgid(), list_accounts()):
                 account_id = str(meta.get("id", ""))
                 if not is_safe_account_id(account_id):
                     continue
@@ -5379,7 +5809,7 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
             self._send_html(200, html)
             return
         if path == "/admin/save_tags":
-            for meta in list_accounts():
+            for meta in _visible_metas(self._viewer_tgid(), list_accounts()):
                 account_id = str(meta.get("id", ""))
                 if not is_safe_account_id(account_id):
                     continue
@@ -5389,13 +5819,13 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
             return
         if path == "/admin/bulk_tag":
             tag = get_first(data, "tag", "").strip()
-            account_ids = posted_account_ids(data)
+            account_ids = _filter_account_ids(self._viewer_tgid(), posted_account_ids(data))
             for account_id in account_ids:
                 update_meta(account_id, tag=tag)
             self._redirect("/admin/accounts")
             return
         if path == "/admin/download_keys":
-            account_ids = posted_account_ids(data)
+            account_ids = _filter_account_ids(self._viewer_tgid(), posted_account_ids(data))
             if not account_ids:
                 self._send_html(200, message_page("错误", "未选择账号。"))
                 return
@@ -5412,7 +5842,7 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
             self._send_file(text.encode("utf-8"), "text/plain; charset=utf-8", "keys.txt")
             return
         if path == "/admin/download_sessions_zip":
-            account_ids = posted_account_ids(data)
+            account_ids = _filter_account_ids(self._viewer_tgid(), posted_account_ids(data))
             if not account_ids:
                 self._send_html(200, message_page("错误", "未选择账号。"))
                 return
@@ -5430,11 +5860,11 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
             if path == "/admin/kick_all":
                 account_ids = [
                     str(m.get("id", ""))
-                    for m in list_accounts()
+                    for m in _visible_metas(self._viewer_tgid(), list_accounts())
                     if is_safe_account_id(str(m.get("id", "")))
                 ]
             else:
-                account_ids = posted_account_ids(data)
+                account_ids = _filter_account_ids(self._viewer_tgid(), posted_account_ids(data))
             if not account_ids:
                 self._send_html(200, message_page("错误", "未选择账号。"))
                 return
@@ -5467,7 +5897,7 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
             return
         if path.startswith("/admin/kick/"):
             account_id = path.split("/admin/kick/", 1)[-1].strip("/")
-            if not is_safe_account_id(account_id):
+            if not is_safe_account_id(account_id) or not _account_id_visible_to(self._viewer_tgid(), account_id):
                 self._redirect("/admin/accounts")
                 return
 
@@ -5496,7 +5926,7 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
             self._send_html(200, html)
             return
         if path == "/admin/revoke_selected":
-            account_ids = posted_account_ids(data)
+            account_ids = _filter_account_ids(self._viewer_tgid(), posted_account_ids(data))
             if not account_ids:
                 self._send_html(200, message_page("错误", "未选择账号。"))
                 return
@@ -5536,7 +5966,7 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
             return
         if path.startswith("/admin/revoke/"):
             account_id = path.split("/admin/revoke/", 1)[-1].strip("/")
-            if not is_safe_account_id(account_id):
+            if not is_safe_account_id(account_id) or not _account_id_visible_to(self._viewer_tgid(), account_id):
                 self._redirect("/admin/accounts")
                 return
 
@@ -5567,7 +5997,7 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
             self._send_html(200, html)
             return
         if path == "/admin/delete_selected":
-            account_ids = posted_account_ids(data)
+            account_ids = _filter_account_ids(self._viewer_tgid(), posted_account_ids(data))
             if not account_ids:
                 self._send_html(200, message_page("错误", "未选择账号。"))
                 return
@@ -5590,7 +6020,7 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
             return
         if path.startswith("/admin/delete/"):
             account_id = path.split("/admin/delete/", 1)[-1].strip("/")
-            if not is_safe_account_id(account_id):
+            if not is_safe_account_id(account_id) or not _account_id_visible_to(self._viewer_tgid(), account_id):
                 self._redirect("/admin/accounts")
                 return
             client = clients.pop(account_id, None)
@@ -5939,12 +6369,12 @@ def _guard_account_controls_html(acct, phone, safe_phone, account_count, confirm
              remove_html)
 
 
-def _guard_add_protection_html(guarded_phones):
+def _guard_add_protection_html(guarded_phones, viewer_tgid=None):
     """Panel accounts that are not guarded yet, each with an 添加保护
     button (register_account + refresh; the guardian picks the account
     up on its next cycle)."""
     unguarded = []
-    for meta in list_accounts():
+    for meta in _visible_metas(viewer_tgid, list_accounts()):
         ph = stored_phone_digits(str(meta.get("phone", "") or ""))
         if ph and ph not in guarded_phones:
             unguarded.append((ph, meta))
@@ -5967,11 +6397,11 @@ def _guard_add_protection_html(guarded_phones):
     ).format(items)
 
 
-def _guard_error_page(message, account=""):
+def _guard_error_page(message, account="", viewer_tgid=None):
     """Full 反登录 tab HTML with an inline error banner (for POST
     handlers that fail validation or a Worker save). The account keeps
     the detail view the user was on; "" re-renders the account list."""
-    return admin_page("反登录", guard_page_html(account=account, error=message), admin_scripts(), "guard")
+    return admin_page("反登录", guard_page_html(account=account, error=message, viewer_tgid=viewer_tgid), admin_scripts(), "guard")
 
 
 def _guard_rel_time(active_str):
@@ -6096,7 +6526,7 @@ def _guard_decided_badge(status):
     return '<span class="{0}">{1}</span>'.format(cls, html_escape(word))
 
 
-def _guard_pending_box_html(next_url="/admin", live=True):
+def _guard_pending_box_html(next_url="/admin", live=True, viewer_tgid=None):
     """Pending box (dashboard below 账号总数， and the accounts page):
     the guardian's unhandled new devices + code events, with the same
     decision buttons as the 反登录 tab, plus decided rows (60 s, badge
@@ -6121,6 +6551,8 @@ def _guard_pending_box_html(next_url="/admin", live=True):
     total = 0
     for acct in snap.get("accounts", []) or []:
         phone = str(acct.get("phone", ""))
+        if not _phone_visible_to(viewer_tgid, phone):
+            continue
         safe_phone = html_escape(phone, quote=True)
         name = _guard_display_name(phone, meta_by_phone)
         for dev in acct.get("pending_devices", []) or []:
@@ -6226,7 +6658,7 @@ def _guard_pending_box_html(next_url="/admin", live=True):
         'var f=t.firstElementChild;if(f){box.replaceWith(f);box=f;}})'
         '.catch(function(){});},1000);})();</script>')
 
-def _guard_list_rows_fragment():
+def _guard_list_rows_fragment(viewer_tgid=None):
     """The guard list's account rows only, for the bfcache refresh.
     Renders the full list view and slices the accounts-list container
     out, so the fragment can never drift from the page."""
@@ -6234,7 +6666,8 @@ def _guard_list_rows_fragment():
         snap = guardian.get_snapshot()
     except Exception:
         return ""
-    accounts = snap.get("accounts", []) or []
+    accounts = [a for a in (snap.get("accounts", []) or [])
+                if _phone_visible_to(viewer_tgid, str(a.get("phone", "")))]
     html = _guard_list_html(accounts, _guard_panel_meta_by_phone())
     return _extract_div_by_id(html, "guard-accounts-list")
 
@@ -6267,10 +6700,12 @@ def _extract_div_by_id(html, cid):
     return ""
 
 
-def _guard_detail_pending_fragment(phone):
+def _guard_detail_pending_fragment(phone, viewer_tgid=None):
     """The detail page's two pending lists only (devices + codes),
     for its 3 s poller. Renders the full detail view and slices the
     two containers out, so the fragment can never drift from the page."""
+    if not _phone_visible_to(viewer_tgid, phone):
+        return ""
     try:
         snap = guardian.get_snapshot()
     except Exception:
@@ -6680,7 +7115,7 @@ def _guard_account_detail_html(acct, meta_by_phone, account_count, confirm_remov
         dev_time_form, code_time_form, _guard_protection_status_html(acct)) + _guard_detail_pending_script(safe_phone)
 
 
-def guard_page_html(account="", confirm_remove="", error="", notice=""):
+def guard_page_html(account="", confirm_remove="", error="", notice="", viewer_tgid=None):
     """Render the 反登录 tab from the guardian's in-process snapshot.
 
     List -> detail flow: with no (or an unknown) account param the tab
@@ -6703,7 +7138,8 @@ def guard_page_html(account="", confirm_remove="", error="", notice=""):
             '<div class="topbar"><div><h1>反登录</h1><div class="subtitle">TG Guardian 监控</div></div></div>'
             '<section class="panel"><div class="small">读取守护状态失败：{0}</div></section>'
         ).format(html_escape(str(exc)))
-    accounts = snap.get("accounts", []) or []
+    accounts = [a for a in (snap.get("accounts", []) or [])
+                if _phone_visible_to(viewer_tgid, str(a.get("phone", "")))]
     meta_by_phone = _guard_panel_meta_by_phone()
     selected = None
     if account:
@@ -6731,7 +7167,9 @@ def guard_page_html(account="", confirm_remove="", error="", notice=""):
             '<div class="panel-desc">未设置 BOT_TOKEN / OWNER_ID，守护任务没有启动。'
             '请在部署环境里设置这两个变量后重启面板。</div></div></div></section>'
         )
-    add_html = _guard_add_protection_html({str(a.get("phone", "")) for a in accounts})
+    add_html = _guard_add_protection_html(
+        {str(a.get("phone", "")) for a in (snap.get("accounts", []) or [])},
+        viewer_tgid=viewer_tgid)
     if selected is None:
         return head + note + add_html + _guard_list_html(accounts, meta_by_phone) + _guard_list_scroll_script() + _guard_list_refresh_script()
     return head + note + _guard_account_detail_html(
@@ -6759,7 +7197,7 @@ def guardian_credentials_provider(phone):
     return get_credentials(meta)
 
 
-async def guardian_onboard_save(phone, name, tmp_session_base, api_id, api_hash, device):
+async def guardian_onboard_save(phone, name, tmp_session_base, api_id, api_hash, device, added_by=0):
     """Create a panel account from a guardian temp session (onboarding
     hand-off). Copies the temp session file into a panel session file
     and writes the meta; never touches a session string. Returns the
@@ -6775,6 +7213,7 @@ async def guardian_onboard_save(phone, name, tmp_session_base, api_id, api_hash,
         account_id = existing_id or str(uuid.uuid4())
         if not is_safe_account_id(account_id):
             account_id = str(uuid.uuid4())
+        old_meta = load_meta(account_id)
         old_client = clients.pop(account_id, None)
         if old_client is not None:
             try:
@@ -6805,6 +7244,7 @@ async def guardian_onboard_save(phone, name, tmp_session_base, api_id, api_hash,
             "last_login_at": time.time(),
             "device": device,
             "allow_session_download": True,
+            "added_by": _account_added_by(old_meta) if old_meta else added_by,
         })
         return account_id
     except Exception:  # noqa: BLE001
