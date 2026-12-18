@@ -1450,6 +1450,12 @@ def test_tab_and_panel():
             # safe-area top-padding rule (denied/simple pages no longer sit
             # under the status bar in the fullscreen Mini App).
             "body.admin{padding:0;display:block}",
+            # 授权管理 round: account enumeration is scope-filtered in place.
+            "accounts = list_accounts()",
+            "for meta in list_accounts():",
+            "items += '<div class=\"item\"><div class=\"item-top\"><div class=\"item-phone\">{0}</div>",
+            "account_ids = posted_account_ids(data)",
+            "for m in list_accounts()",
             # Open-source round: SERVER_PORT reads the PORT env var
             # (PaaS platforms assign one); the hardcoded 8000 is gone.
             "SERVER_PORT = 8000",
@@ -1471,9 +1477,11 @@ def test_tab_and_panel():
         # Telegram fullscreen + BackButton script) added ~150 lines.
         # The bound is a tripwire against an accidental rewrite, not a
         # design limit — bump it when a round intentionally grows the
-        # integration.
+        # integration. The 授权管理 round (scope storage + visibility
+        # filtering on every entry point + dashboard list tools) added
+        # ~300 lines.
         check("panel regression: additions stay bounded (integration only)",
-              len(added) < 2100, len(added))
+              len(added) < 2600, len(added))
 
 
 # --------------------------------------- trusted sessions: official-app style
@@ -1747,7 +1755,7 @@ def test_guard_list_detail():
         check("list: list-rows fragment endpoint exists, is admin-gated, returns fresh rows",
               '"/admin/guard/list-rows"' in _msrc
               and 'def _guard_list_rows_fragment' in _msrc
-              and '_guard_list_rows_fragment()' in _msrc
+              and '_guard_list_rows_fragment(viewer_tgid=' in _msrc
               and 'guard-accounts-list' in PANEL._guard_list_rows_fragment(), _msrc[:200])
         check("list: bfcache restore refreshes rows in place (no full reload, no white flash)",
               'def _guard_list_refresh_script' in _msrc
@@ -2108,7 +2116,7 @@ def test_guard_push_alert():
     import push as PUSH
     recorded = []
     real_send = PUSH.send_push
-    PUSH.send_push = lambda title, body, tag="", url="/admin/guard", _sender=None: recorded.append((title, body, tag, url)) or 0
+    PUSH.send_push = lambda title, body, tag="", url="/admin/guard", _sender=None, _filter=None: recorded.append((title, body, tag, url)) or 0
     try:
         acct = G.Acct("447700903700")
         acct.name = "主账号"
@@ -2142,7 +2150,7 @@ def test_push_on_code_event():
     import push as PUSH
     recorded = []
     real_send = PUSH.send_push
-    PUSH.send_push = lambda title, body, tag="", url="/admin/guard", _sender=None: recorded.append((title, body, tag)) or 0
+    PUSH.send_push = lambda title, body, tag="", url="/admin/guard", _sender=None, _filter=None: recorded.append((title, body, tag)) or 0
     real_report = G.BACKEND.report_code_alert
     real_alert = G.BACKEND.send_bot_alert
     G.BACKEND.report_code_alert = lambda ph, ev: True
@@ -2340,9 +2348,13 @@ def test_miniapp_panel():
     try:
         check("panel admins: empty when no file", PANEL._load_panel_admins() == [])
         PANEL._save_panel_admins([111, 222])
-        check("panel admins: round-trip", PANEL._load_panel_admins() == [111, 222])
+        check("panel admins: round-trip (legacy ints migrate to scope all)",
+              PANEL._load_panel_admins() == [{"tgid": 111, "scope": "all"},
+                                             {"tgid": 222, "scope": "all"}])
         PANEL._save_panel_admins([222, 111, 222])
-        check("panel admins: dedupe + sort", PANEL._load_panel_admins() == [111, 222])
+        check("panel admins: dedupe + sort",
+              PANEL._load_panel_admins() == [{"tgid": 111, "scope": "all"},
+                                             {"tgid": 222, "scope": "all"}])
         be, state, api = _temp_backend()  # owner_id 999
         G.BACKEND = be
         check("panel admins: owner is always admin", PANEL._is_panel_admin(999) is True)
@@ -2404,10 +2416,12 @@ def test_miniapp_panel():
         check("panel entry: /app sets the tgMini flag",
               'sessionStorage.setItem("tgMini","1")' in PANEL.MINIAPP_PANEL_HTML)
         html = PANEL._panel_admins_html()
-        check("panel admins: dashboard section lists owner + admins and the add form",
-              "\u5c0f\u7a0b\u5e8f\u7ba1\u7406\u5458" in html and "999" in html and "111" in html
+        check("panel admins: dashboard 授权管理 section, no owner card, add form",
+              "授权管理" in html and "机器人主人" not in html and "999" not in html
+              and "111" in html and "添加授权" in html and "权限管理" in html
               and "/admin/panel-admins/add" in html
-              and "/admin/panel-admins/remove" in html, html[:300])
+              and "/admin/panel-admins/remove" in html
+              and "/admin/panel-admins/scope" in html, html[:300])
 
         def _fake_validate(init_data):
             if init_data == "admin":
@@ -2446,20 +2460,20 @@ def test_miniapp_panel():
         check("panel admins: do_POST gate redirects the logged-out to login",
               out.get("kind") == "redirect" and out.get("url") == "/admin/login", out)
         check("panel admins: gated add did not store anything",
-              PANEL._load_panel_admins() == [111, 222])
+              PANEL._load_panel_admins() == [{"tgid": 111, "scope": "all"}, {"tgid": 222, "scope": "all"}])
         out = _drive_post("/admin/panel-admins/add", {"tgid": "333"}, admin_tgid=111)
         check("panel admins: a TGID admin cannot add another admin (403)",
               out.get("kind") == "html" and out.get("code") == 403, out)
         check("panel admins: denied add did not store anything",
-              PANEL._load_panel_admins() == [111, 222])
+              PANEL._load_panel_admins() == [{"tgid": 111, "scope": "all"}, {"tgid": 222, "scope": "all"}])
         out = _drive_post("/admin/panel-admins/add", {"tgid": "333"}, admin_tgid=999)
         check("panel admins: owner can add, redirects to /admin",
               out.get("kind") == "redirect" and out.get("url") == "/admin", out)
         check("panel admins: added TGID is stored",
-              PANEL._load_panel_admins() == [111, 222, 333])
+              PANEL._load_panel_admins() == [{"tgid": 111, "scope": "all"}, {"tgid": 222, "scope": "all"}, {"tgid": 333, "scope": "own"}])
         out = _drive_post("/admin/panel-admins/add", {"tgid": "not-a-number"}, admin_tgid=0)
         check("panel admins: bad TGID is ignored (password login)",
-              PANEL._load_panel_admins() == [111, 222, 333])
+              PANEL._load_panel_admins() == [{"tgid": 111, "scope": "all"}, {"tgid": 222, "scope": "all"}, {"tgid": 333, "scope": "own"}])
         tok111 = PANEL._mint_admin_session(111)
         check("panel sessions: minted token belongs to the TGID",
               PANEL.admin_sessions.get(tok111) == 111)
@@ -2471,7 +2485,7 @@ def test_miniapp_panel():
         check("panel admins: remove redirects to /admin",
               out.get("kind") == "redirect" and out.get("url") == "/admin", out)
         check("panel admins: removed TGID is gone",
-              PANEL._load_panel_admins() == [222, 333])
+              PANEL._load_panel_admins() == [{"tgid": 222, "scope": "all"}, {"tgid": 333, "scope": "own"}])
         check("panel sessions: removal revokes the TGID sessions",
               all(v != 111 for v in PANEL.admin_sessions.values()))
     finally:
@@ -2919,7 +2933,7 @@ def test_code_alert_refreshes_snapshot_at_once():
     P = "447700904008"
     recorded = []
     real_send = PUSH.send_push
-    PUSH.send_push = lambda title, body, tag="", url="/admin/guard", _sender=None: recorded.append((title, body, tag)) or 0
+    PUSH.send_push = lambda title, body, tag="", url="/admin/guard", _sender=None, _filter=None: recorded.append((title, body, tag)) or 0
     try:
         be.register_account(P, "主号")
         acct = G.Acct(P)
@@ -3662,6 +3676,262 @@ def test_amendment7_dashboard_cleanup():
 
 
 test_amendment7_dashboard_cleanup()
+
+
+def _drive_get_as(path, tgid):
+    """GET as a logged-in viewer (0 = password login)."""
+    import main as PANEL
+    h = PANEL.Handler.__new__(PANEL.Handler)
+    h.path = path
+    h.headers = {}
+    h.wfile = io.BytesIO()
+    h._headers_buffer = []
+    h.request_version = "HTTP/1.1"
+    h.protocol_version = "HTTP/1.0"
+    h.requestline = "GET %s HTTP/1.1" % path
+    h.client_address = ("127.0.0.1", 12345)
+    h._admin_logged_in = lambda: True
+    h._admin_session_tgid = lambda: tgid
+    h.do_GET()
+    raw = h.wfile.getvalue()
+    idx = raw.find(b"\r\n\r\n")
+    if idx >= 0:
+        return raw[idx + 4:].decode("utf-8", "replace"), raw[:idx].decode("utf-8", "replace")
+    return raw.decode("utf-8", "replace"), ""
+
+
+def test_authz_scope():
+    import main as PANEL
+    panel_tmp = tempfile.mkdtemp(prefix="authz-test-")
+    real_sessions = PANEL.SESSIONS_DIR
+    real_admins_path = PANEL.PANEL_ADMINS_PATH
+    real_last = G.LAST_PENDING
+    PANEL.SESSIONS_DIR = panel_tmp
+    PANEL.PANEL_ADMINS_PATH = os.path.join(panel_tmp, "panel_admins.json")
+    real_backend = G.BACKEND
+    real_owner_env = os.environ.get("OWNER_ID")
+    G.BACKEND = GB.GuardianBackend("https://tg-guardian.example.workers.dev", "TOK", "999")
+    os.environ["OWNER_ID"] = "999"
+    OWNER, OWN, ALL = 999, 555, 777
+    P_OWNER, P_OWN, P_ALL = "8617712341195", "8613800138001", "8613800138002"
+    try:
+        def _meta(aid, phone, tag, added_by):
+            with open(os.path.join(panel_tmp, aid + ".session"), "wb") as fh:
+                fh.write(b"FAKE-SESSION")
+            PANEL.save_meta(aid, {"phone": phone, "tag": tag, "api_id": 1,
+                                  "api_hash": "x", "added_by": added_by,
+                                  "created_at": 0, "last_login_at": 0})
+        _meta("acc-owner", P_OWNER, "主人号", 0)
+        _meta("acc-own", P_OWN, "我的号", OWN)
+        _meta("acc-all", P_ALL, "他人号", ALL)
+
+        # legacy plain-TGID file migrates to scope all
+        with open(PANEL.PANEL_ADMINS_PATH, "w", encoding="utf-8") as fh:
+            json.dump([ALL], fh)
+        check("authz: legacy panel_admins loads as all",
+              PANEL._load_panel_admins() == [{"tgid": ALL, "scope": "all"}]
+              and PANEL._panel_admin_scope(ALL) == "all")
+        PANEL._save_panel_admins([{"tgid": OWN, "scope": "own"},
+                                  {"tgid": ALL, "scope": "all"}])
+
+        _all_metas = PANEL.list_accounts()
+        check("authz: visible metas per scope",
+              len(PANEL._visible_metas(0, _all_metas)) == 3
+              and len(PANEL._visible_metas(OWNER, _all_metas)) == 3
+              and len(PANEL._visible_metas(ALL, _all_metas)) == 3
+              and [m["id"] for m in PANEL._visible_metas(OWN, _all_metas)] == ["acc-own"]
+              and PANEL._visible_metas(424242, _all_metas) == [])
+        check("authz: mask format",
+              PANEL.mask_display_phone({"phone": P_OWNER}) == "+86-177****1195",
+              PANEL.mask_display_phone({"phone": P_OWNER}))
+
+        # dashboard as own-scope user: filtered list + total, no authz section
+        body, _h = _drive_get_as("/admin", OWN)
+        check("authz: own dashboard total + list filtered",
+              'data-dash-count="1"' in body and "我的号" in body
+              and "主人号" not in body and "他人号" not in body
+              and P_OWNER not in body, body[:400])
+        check("authz: own dashboard has no 授权管理 section",
+              "授权管理" not in body and "权限管理" not in body)
+        check("dash tools: search + eye present, no triangle at <=5",
+              'id="dash-search-btn"' in body and 'id="dash-eye-btn"' in body
+              and 'id="dash-expand-btn"' not in body
+              and 'id="dash-search-input"' in body
+              and "没有匹配的账号" in body
+              and "tgDashMasked" in body and "localStorage" in body)
+        check("dash tools: masked + search data rendered",
+              'data-masked="+86-138****8001"' in body
+              and 'data-search="' in body and P_OWN in body)
+
+        # dashboard as password login: everything + 授权管理, no owner card
+        body, _h = _drive_get_as("/admin", 0)
+        check("authz: password dashboard sees all + 授权管理 without owner card",
+              'data-dash-count="3"' in body and "授权管理" in body
+              and "机器人主人" not in body and "添加授权" in body
+              and "权限管理" in body and "仅本人账号" in body
+              and "全部账号" in body and str(OWN) in body)
+
+        check("dash tools ui: borderless icons level with title",
+              'class="dash-tool" type="button" id="dash-search-btn"' in body
+              and 'class="dash-tool" type="button" id="dash-eye-btn"' in body
+              and 'class="button" type="button" id="dash-search-btn"' not in body
+              and 'class="button" type="button" id="dash-eye-btn"' not in body
+              and ".dash-tool{appearance:none;border:0;background:transparent" in body
+              and ".dash-accounts-title-row{display:flex;align-items:center" in body
+              and ".dash-accounts-title{font-size:15px;font-weight:800" in body)
+        check("dash tools ui: eye two states (open=visible, off=masked)",
+              'class="dash-eye-open"' in body
+              and 'class="dash-eye-off" hidden' in body
+              and "eyeOpen.hidden=masked" in body
+              and "eyeOff.hidden=!masked" in body)
+        check("authz ui: scope dropdown closed label is 权限, remove-sized box",
+              'class="authz-add-form"' in body
+              and ".authz-add-form{display:grid;"
+                  "grid-template-columns:minmax(0,1fr) auto" in body
+              and ".authz-scope{position:relative;width:76px}" in body
+              and 'class="button authz-scope-btn"' in body
+              and "<span>权限</span>" in body
+              and '<input type="hidden" name="scope" '
+                  'class="authz-scope-value" value="own">' in body
+              and '<select name="scope"' not in body
+              and 'data-scope="own" aria-selected="true"' in body
+              and 'data-scope="all" aria-selected="false"' in body
+              and "仅查看本人添加的账号" in body
+              and "查看全部账号" in body
+              and "data-authz-bound" in body)
+
+        # >5 visible accounts -> triangle appears
+        for i in range(4):
+            _meta("acc-extra-%d" % i, "86138001381%02d" % i, "额外%d" % i, 0)
+        body, _h = _drive_get_as("/admin", 0)
+        check("dash tools: triangle appears when >5",
+              'class="dash-tool" type="button" id="dash-expand-btn"' in body
+              and 'data-dash-count="7"' in body)
+        body_own, _h = _drive_get_as("/admin", OWN)
+        check("dash tools: own user still <=5, no triangle",
+              'id="dash-expand-btn"' not in body_own
+              and 'data-dash-count="1"' in body_own)
+
+        # getcode: invisible account is a plain 404 for a logged-in viewer
+        body, headers = _drive_get_as("/getcode/acc-owner", OWN)
+        check("authz: getcode invisible -> 404",
+              "404" in headers and P_OWNER not in body, headers)
+        body, headers = _drive_get_as("/getcode/acc-own", OWN)
+        check("authz: getcode own account opens", "200" in headers, headers)
+        body, headers = _drive_get_as("/downloadsession/acc-owner", OWN)
+        check("authz: session download invisible -> 404", "404" in headers, headers)
+
+        # accounts page filtered
+        body, _h = _drive_get_as("/admin/accounts", OWN)
+        check("authz: accounts page filtered",
+              "我的号" in body and "主人号" not in body and P_OWNER not in body)
+
+        # guard list + pending box filtered
+        real_guard_accounts = dict(G.ACCOUNTS)
+        G.ACCOUNTS.clear()
+        for _ph in (P_OWNER, P_OWN):
+            _acct = G.Acct(_ph)
+            _acct.authorized = True
+            G.ACCOUNTS[_ph] = _acct
+        G.LAST_PENDING = {
+            "accounts": [{"phone": P_OWNER, "name": ""}, {"phone": P_OWN, "name": ""}],
+            "onboard": [],
+            "per_account": {
+                P_OWNER: {"pending": [{"hash": "h1", "status": "pending"}],
+                          "code_events": [], "settings": {}, "alerts": []},
+                P_OWN: {"pending": [], "code_events": [], "settings": {},
+                        "alerts": []}},
+            "removed": []}
+        rows = PANEL._guard_list_rows_fragment(viewer_tgid=OWN)
+        check("authz: guard list filtered",
+              P_OWN[-4:] in rows and "主人号" not in rows
+              and "7700" not in rows and P_OWNER not in rows, rows[:300])
+        box = PANEL._guard_pending_box_html(viewer_tgid=OWN)
+        check("authz: pending box hides invisible pending",
+              "待处理" in box and "主人号" not in box and "新设备 1" not in box, box)
+        G.ACCOUNTS.clear()
+        G.ACCOUNTS.update(real_guard_accounts)
+
+        # add authorization: default scope own; explicit all; re-add updates
+        out = _drive_post("/admin/panel-admins/add", {"tgid": "888"})
+        check("authz: add defaults to own",
+              PANEL._panel_admin_scope(888) == "own", out)
+        out = _drive_post("/admin/panel-admins/add",
+                          {"tgid": "889", "scope": "all"})
+        check("authz: add with scope all", PANEL._panel_admin_scope(889) == "all")
+        out = _drive_post("/admin/panel-admins/add",
+                          {"tgid": "888", "scope": "all"})
+        check("authz: re-add updates scope", PANEL._panel_admin_scope(888) == "all")
+
+        # authorized user cannot manage authorization
+        out = _drive_post("/admin/panel-admins/add", {"tgid": "890"},
+                          admin_tgid=OWN)
+        check("authz: own user cannot add authorization",
+              PANEL._panel_admin_scope(890) is None, out)
+        out = _drive_post("/admin/panel-admins/scope",
+                          {"tgid": str(OWN), "scope": "all"}, admin_tgid=OWN)
+        check("authz: own user cannot change own scope",
+              PANEL._panel_admin_scope(OWN) == "own", out)
+
+        # 权限管理 save: immediate effect, live session not kicked
+        PANEL.admin_sessions["tok-own"] = OWN
+        out = _drive_post("/admin/panel-admins/scope",
+                          {"tgid": str(OWN), "scope": "all"})
+        check("authz: scope save takes effect + session kept",
+              PANEL._panel_admin_scope(OWN) == "all"
+              and PANEL.admin_sessions.get("tok-own") == OWN, out)
+        body, _h = _drive_get_as("/admin", OWN)
+        check("authz: dashboard reflects new scope at once",
+              'data-dash-count="7"' in body)
+        out = _drive_post("/admin/panel-admins/scope",
+                          {"tgid": str(OWN), "scope": "own"})
+        check("authz: scope save back to own",
+              PANEL._panel_admin_scope(OWN) == "own")
+        PANEL.admin_sessions.pop("tok-own", None)
+
+        # added_by recorded by onboard save; re-login preserves original
+        tmp_base = os.path.join(panel_tmp, "onboard-tmp")
+        with open(tmp_base + ".session", "wb") as fh:
+            fh.write(b"FAKE-SESSION")
+        aid = asyncio.run(PANEL.guardian_onboard_save("8613800138999", "新号", tmp_base,
+                                          1, "x", None, added_by=OWN))
+        check("authz: onboard save records added_by",
+              PANEL.load_meta(aid).get("added_by") == OWN, aid)
+        with open(tmp_base + ".session", "wb") as fh:
+            fh.write(b"FAKE-SESSION")
+        aid2 = asyncio.run(PANEL.guardian_onboard_save("8613800138999", "新号", tmp_base,
+                                           1, "x", None, added_by=ALL))
+        check("authz: re-login preserves original added_by",
+              aid2 == aid and PANEL.load_meta(aid).get("added_by") == OWN)
+
+        # push subscriptions filtered by subscriber scope
+        import push as PUSH
+        PUSH.SESSIONS_DIR = panel_tmp
+        PUSH.add_subscription({"endpoint": "https://push.example/own",
+                               "keys": {}}, tgid=OWN)
+        PUSH.add_subscription({"endpoint": "https://push.example/pw",
+                               "keys": {}}, tgid=0)
+        subs = {s["endpoint"]: s for s in PUSH.load_subscriptions()}
+        check("authz: push subscription stores tgid",
+              subs["https://push.example/own"].get("tgid") == OWN)
+        check("authz: push filter by scope",
+              PANEL._push_sub_visible(subs["https://push.example/own"], OWN)
+              and not PANEL._push_sub_visible(subs["https://push.example/own"], 0)
+              and PANEL._push_sub_visible(subs["https://push.example/pw"], 0)
+              and PANEL._push_sub_visible({"endpoint": "x"}, 0))
+    finally:
+        G.LAST_PENDING = real_last
+        G.BACKEND = real_backend
+        if real_owner_env is None:
+            os.environ.pop("OWNER_ID", None)
+        else:
+            os.environ["OWNER_ID"] = real_owner_env
+        PANEL.SESSIONS_DIR = real_sessions
+        PANEL.PANEL_ADMINS_PATH = real_admins_path
+        shutil.rmtree(panel_tmp, ignore_errors=True)
+
+
+test_authz_scope()
 
 print("\ntest_merged: %d passed, %d failed" % (passed, failed))
 shutil.rmtree(_TMP, ignore_errors=True)
