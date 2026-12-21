@@ -1403,8 +1403,14 @@ def test_tab_and_panel():
         orig = open(_BASELINE, encoding="utf-8").read().splitlines()
         new = src.splitlines()
         diff = list(difflib.unified_diff(orig, new, lineterm=""))
+        import re as _re
+        # Deploy-ease round: the ~1940-line inline base64 icon moved to
+        # icon.png; those pure-base64 literal lines are an intentional
+        # extraction, not deleted panel code.
+        _b64_line = _re.compile(r'^\s*"[A-Za-z0-9+/=]{20,}"\s*$')
         removed = [ln[1:] for ln in diff
-                   if ln.startswith("-") and not ln.startswith("---") and ln[1:].strip()]
+                   if ln.startswith("-") and not ln.startswith("---") and ln[1:].strip()
+                   and not _b64_line.match(ln[1:])]
         added = [ln[1:] for ln in diff
                  if ln.startswith("+") and not ln.startswith("+++") and ln[1:].strip()]
         # Lines the panel-port + push rounds intentionally rewrote (the tab
@@ -1460,6 +1466,9 @@ def test_tab_and_panel():
             "for m in list_accounts()",
             # Drag-sort round: list_accounts returns the saved order.
             "return [item[1] for item in records]",
+            # Deploy-ease round: inline base64 icon extracted to icon.png.
+            "ICON_PNG_B64 = (",
+            "ICON_PNG_BYTES = base64.b64decode(ICON_PNG_B64)",
         ]
         bad_removed = [ln for ln in removed
                        if ln[:40] not in "\n".join(new)
@@ -4347,6 +4356,130 @@ def test_drag_sort():
         shutil.rmtree(panel_tmp, ignore_errors=True)
 
 test_drag_sort()
+
+
+# --------------------------------------- deploy-ease: proxy / icon / compose
+def test_deploy_ease():
+    import tg_proxy
+    # parse: empty = direct
+    check("proxy: empty is direct",
+          tg_proxy.parse_proxy("") is None
+          and tg_proxy.parse_proxy(None) is None
+          and tg_proxy.parse_proxy("  ") is None)
+    p = tg_proxy.parse_proxy("socks5://user:pass@proxy.example.com:1080")
+    check("proxy: socks5 with auth",
+          p == {"scheme": "socks5", "host": "proxy.example.com",
+                "port": 1080, "username": "user", "password": "pass"}, p)
+    p = tg_proxy.parse_proxy("http://127.0.0.1:7890")
+    check("proxy: http no auth",
+          p["scheme"] == "http" and p["username"] is None, p)
+    p = tg_proxy.parse_proxy("https://u:p%40ss@h.example:8443")
+    check("proxy: https treated as http CONNECT, password unquoted",
+          p["scheme"] == "http" and p["password"] == "p@ss", p)
+    for bad in ["proxy.example.com:1080", "socks5://host", "socks5://host:0",
+                "socks5://host:99999", "ftp://host:21", "socks5://:1080",
+                "socks5://host:1080/path"]:
+        try:
+            tg_proxy.parse_proxy(bad)
+            ok = False
+        except ValueError as exc:
+            ok = "TG_PROXY" in str(exc) and "pass" not in str(exc)
+        check("proxy: rejects %r" % bad, ok)
+    check("proxy: describe hides credentials",
+          tg_proxy.describe(tg_proxy.parse_proxy(
+              "socks5://user:secret@h.example:1080"))
+          == "socks5://h.example:1080")
+    # telethon dict via env
+    old_env = os.environ.get("TG_PROXY")
+    try:
+        os.environ["TG_PROXY"] = "socks5://user:pass@h.example:1080"
+        check("proxy: telethon dict",
+              tg_proxy.telethon_proxy() == {
+                  "proxy_type": "socks5", "addr": "h.example",
+                  "port": 1080, "rdns": True,
+                  "username": "user", "password": "pass"})
+        os.environ.pop("TG_PROXY", None)
+        check("proxy: telethon direct when unset",
+              tg_proxy.telethon_proxy() is None
+              and tg_proxy.validate_env() == "直连")
+        # Bot API urlopen routing: http -> ProxyHandler opener,
+        # socks5 -> socks handler opener, unset -> plain urlopen.
+        import urllib.request as _ur
+        seen = {}
+
+        class _FakeOpener:
+            def open(self, req, timeout=None):
+                seen["opened"] = True
+                return "RESP"
+
+        real_build = _ur.build_opener
+        real_urlopen = _ur.urlopen
+        try:
+            _ur.build_opener = lambda *handlers: (
+                seen.__setitem__("handlers", handlers), _FakeOpener())[1]
+            _ur.urlopen = lambda req, timeout=None: "DIRECT"
+            req = _ur.Request("https://api.telegram.org/botX/getMe")
+            check("proxy: urlopen direct when unset",
+                  tg_proxy.urlopen(req, timeout=5) == "DIRECT")
+            os.environ["TG_PROXY"] = "http://127.0.0.1:7890"
+            check("proxy: urlopen http via ProxyHandler",
+                  tg_proxy.urlopen(req, timeout=5) == "RESP"
+                  and isinstance(seen["handlers"][0], _ur.ProxyHandler))
+            os.environ["TG_PROXY"] = "socks5://127.0.0.1:1080"
+            check("proxy: urlopen socks5 via socks handler",
+                  tg_proxy.urlopen(req, timeout=5) == "RESP"
+                  and isinstance(seen["handlers"][0],
+                                 tg_proxy._SocksHTTPSHandler))
+        finally:
+            _ur.build_opener = real_build
+            _ur.urlopen = real_urlopen
+    finally:
+        if old_env is None:
+            os.environ.pop("TG_PROXY", None)
+        else:
+            os.environ["TG_PROXY"] = old_env
+    # every TelegramClient creation point passes proxy=
+    for fname in ("main.py", "guardian.py"):
+        src = open(os.path.join(MERGED_DIR, fname), encoding="utf-8").read()
+        sites = src.count("TelegramClient(")
+        check("proxy: %s all %d client sites proxied" % (fname, sites),
+              sites > 0
+              and src.count("proxy=tg_proxy.telethon_proxy()") == sites)
+    bot_src = open(os.path.join(MERGED_DIR, "bot.py"), encoding="utf-8").read()
+    check("proxy: bot api calls go through tg_proxy.urlopen",
+          bot_src.count("tg_proxy.urlopen(req") == 2
+          and "urllib.request.urlopen" not in bot_src)
+    # icon extracted byte-identical, routes still serve it
+    import main as PANEL
+    icon = open(os.path.join(MERGED_DIR, "icon.png"), "rb").read()
+    check("icon: file bytes == served bytes, PNG magic",
+          icon == PANEL.ICON_PNG_BYTES and icon[:8] == b"\x89PNG\r\n\x1a\n"
+          and len(icon) == 110459, len(icon))
+    main_src = open(os.path.join(MERGED_DIR, "main.py"), encoding="utf-8").read()
+    check("icon: no inline base64 blob left",
+          "ICON_PNG_B64" not in main_src and len(main_src.splitlines()) < 6500)
+    # compose + dockerfile + env example
+    compose = open(os.path.join(MERGED_DIR, "docker-compose.yml"),
+                   encoding="utf-8").read()
+    check("compose: app + caddy + sessions volume + DOMAIN",
+          "caddy" in compose and "./sessions:/app/sessions" in compose
+          and "${DOMAIN}" in compose and "reverse-proxy" in compose
+          and "env_file: .env" in compose)
+    dockerfile = open(os.path.join(MERGED_DIR, "Dockerfile"),
+                      encoding="utf-8").read()
+    check("dockerfile: copies icon.png and tg_proxy.py",
+          "icon.png" in dockerfile and "tg_proxy.py" in dockerfile)
+    reqs = open(os.path.join(MERGED_DIR, "requirements.txt"),
+                encoding="utf-8").read()
+    check("requirements: python-socks for telethon proxy",
+          "python-socks[asyncio]" in reqs)
+    env_ex = open(os.path.join(MERGED_DIR, ".env.example"),
+                  encoding="utf-8").read()
+    check("env example: TG_PROXY + DOMAIN + MINIAPP_ORIGIN documented",
+          "TG_PROXY=" in env_ex and "DOMAIN=" in env_ex
+          and "MINIAPP_ORIGIN=" in env_ex)
+
+test_deploy_ease()
 
 print("\ntest_merged: %d passed, %d failed" % (passed, failed))
 shutil.rmtree(_TMP, ignore_errors=True)
