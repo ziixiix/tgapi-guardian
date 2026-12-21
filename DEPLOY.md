@@ -39,11 +39,12 @@ Menu Button / Mini App，网址填 `https://你的域名/app`。
 
 ### 没有域名：端口直连
 
-删掉 `docker-compose.yml` 里的 caddy 服务，把 app 的 `expose`
-换成 `ports: ["8000:8000"]`，用 `http://服务器IP:8000/admin`
+不用改任何文件，直接用无域名版 compose：
+`docker compose -f docker-compose.nodomain.yml up -d --build`
+（宝塔 Docker管理器里选这个文件也行）。`DOMAIN` /
+`MINIAPP_ORIGIN` 都不用填，用 `http://服务器IP:8000/admin`
 打开面板。面板和机器人功能都正常，只是 Mini App 用不了
-（Mini App 需要 HTTPS 网址，见文首说明）；`MINIAPP_ORIGIN`
-留空即可。
+（Mini App 需要 HTTPS 网址，见文首说明）。
 
 ### 服务器连不上 Telegram（国内机器等）：填代理
 

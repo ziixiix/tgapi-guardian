@@ -86,7 +86,8 @@ Telegram 登录分两步：先请求验证码（发到你的 Telegram 应用内�
 
 | 文件 | 职责 |
 |---|---|
-| `docker-compose.yml` | 一键部署：面板 + Caddy 自动 HTTPS 反向代理 |
+| `docker-compose.yml` | 一键部署（有域名）：面板 + Caddy 自动 HTTPS 反向代理 |
+| `docker-compose.nodomain.yml` | 一键部署（无域名）：面板 8000 端口直连，无 HTTPS、Mini App 不可用 |
 | `Dockerfile` | 容器镜像构建：面板运行环境 |
 | `requirements.txt` | Python 依赖清单 |
 | `.env.example` | 环境变量示例：复制为 `.env` 后填自己的值 |
@@ -150,7 +151,7 @@ docker compose up -d
 
 #### 方式二：没有域名，端口直连
 
-删掉 `docker-compose.yml` 里的 caddy 服务，把 app 的 `expose` 换成 `ports: ["8000:8000"]`，`MINIAPP_ORIGIN` 留空，用 `http://服务器IP:8000/admin` 打开面板。面板和机器人功能都正常，只是 Mini App 用不了（需要 HTTPS 网址，见上面说明）。
+不用改任何文件，直接用无域名版 compose：`docker compose -f docker-compose.nodomain.yml up -d --build`（宝塔 Docker管理器里选这个文件也行）。`DOMAIN` / `MINIAPP_ORIGIN` 都不用填，用 `http://服务器IP:8000/admin` 打开面板。面板和机器人功能都正常，只是 Mini App 用不了（需要 HTTPS 网址，见上面说明）。
 
 也可以不用 Docker，直接跑：
 

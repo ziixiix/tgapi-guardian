@@ -1,0 +1,17 @@
+# docker-compose.nodomain.yml — 无域名一键部署：面板端口直连（无 HTTPS，Mini App 不可用）
+# 用法：cp .env.example .env，填好 TGAPI_ADMIN_PASSWORD / BOT_TOKEN / OWNER_ID，
+# 然后 docker compose -f docker-compose.nodomain.yml up -d --build
+# 打开 http://服务器IP:8000/admin 登录面板。DOMAIN / MINIAPP_ORIGIN 不用填。
+# 有域名、想要 HTTPS 和 Mini App 的，用 docker-compose.yml（Caddy 自动证书）。
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PORT: "8000"
+    volumes:
+      # 账号会话/状态持久化：不挂这个卷，重启后账号全没。
+      - ./sessions:/app/sessions
+    ports:
+      - "8000:8000"
