@@ -4465,7 +4465,7 @@ def test_deploy_ease():
                    encoding="utf-8").read()
     check("compose: app + caddy + sessions volume + DOMAIN",
           "caddy" in compose and "./sessions:/app/sessions" in compose
-          and "${DOMAIN}" in compose and "reverse-proxy" in compose
+          and "$$DOMAIN" in compose and "reverse-proxy" in compose
           and "env_file: .env" in compose)
     dockerfile = open(os.path.join(MERGED_DIR, "Dockerfile"),
                       encoding="utf-8").read()
@@ -4503,6 +4503,17 @@ def test_no_main_label():
 
 test_no_main_label()
 
+
+def test_form_200_page_not_swallowed():
+    src = open(os.path.join(MERGED_DIR, "main.py"), encoding="utf-8").read()
+    check("form: 200 page displayed not swallowed",
+          "document.write(h)" in src
+          and 'if(!r.ok){busy=false;alert("Request failed ("+r.status+")");return;}' in src
+          and 'if(!r.redirected){alert("Request failed' not in src)
+
+test_form_200_page_not_swallowed()
+
 print("\ntest_merged: %d passed, %d failed" % (passed, failed))
 shutil.rmtree(_TMP, ignore_errors=True)
 sys.exit(1 if failed else 0)
+

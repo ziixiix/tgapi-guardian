@@ -1397,3 +1397,15 @@ class AuthzScopeTestCase(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(body["ok"], body)
         rec = state.get_json("onboard")[0]
         self.assertEqual(rec["added_by"], self.OWN_ID)
+
+
+class MiniappOriginNormalizeTests(unittest.TestCase):
+    def test_miniapp_origin_normalize(self):
+        from bot import normalize_miniapp_origin as n
+        self.assertEqual(n("mini.example.top"), "https://mini.example.top")
+        self.assertEqual(n(' "https://a.example/" '), "https://a.example")
+        self.assertEqual(n("'a.example'"), "https://a.example")
+        self.assertEqual(n("https://a.example/"), "https://a.example")
+        self.assertEqual(n(""), "")
+        self.assertEqual(n(None), "")
+        self.assertEqual(n("https://a.example"), "https://a.example")
