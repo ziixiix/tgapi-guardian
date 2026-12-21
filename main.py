@@ -3799,7 +3799,10 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
                     main_loop)
                 status, payload = future.result(timeout=30)
             except Exception:
-                status, payload = 500, {"ok": False, "error": "internal"}
+                import logging as _logging
+                _logging.getLogger(__name__).exception("miniapp api bridge failed: %s", path)
+                status, payload = 500, {"ok": False, "error": "internal",
+                                        "detail": "服务端出错，请稍后重试，或改用扫码登录；日志里有具体原因。"}
             self._send_json_status(status, payload)
             return
         # ---- Following POSTs all require an admin session ----

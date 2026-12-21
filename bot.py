@@ -2634,7 +2634,7 @@ class Bot:
         except (TypeError, ValueError):
             return False
 
-    async def _miniapp_send_gate(self, phone):
+    async def _miniapp_send_gate(self, phone, record=True):
         """60 s cooldown between sends, at most 5 sends per phone per
         hour. Passing the gate records the send. If the state exposes
         check_rate_limit() and it answers with a dict carrying 'ok',
@@ -2667,8 +2667,9 @@ class Bot:
             retry = math.ceil((MINIAPP_SEND_COOLDOWN_MS - (now - last)) / 1000)
             return {"ok": False, "error": "rate_limited",
                     "detail": f"发送太频繁，请 {retry} 秒后再试", "retry_after_s": retry}
-        log.append(now)
-        await self.store.raw_put(key, json.dumps(log))
+        if record:
+            log.append(now)
+            await self.store.raw_put(key, json.dumps(log))
         return {"ok": True}
 
     async def _miniapp_start(self, sess, body, kind):
@@ -2714,7 +2715,7 @@ class Bot:
             snap["resumed"] = True
             return 200, snap
         if kind == "sms":
-            gate = await self._miniapp_send_gate(phone)
+            gate = await self._miniapp_send_gate(phone, record=False)
             if not gate.get("ok"):
                 return 200, gate
         record = {"phone": phone, "name": name,
@@ -2736,6 +2737,8 @@ class Bot:
         digits = re.sub(r"\D", "", str(record["created_at"]))
         order = f"onboard_qr:{phone}:{digits}" if kind == "qr" else f"onboard_code:{phone}:{digits}"
         self._wake(f"{order}:{_now_s()}")
+        if kind == "sms":
+            await self._miniapp_send_gate(phone)  # 流程建好后才记冷却
         return 200, {"ok": True, "state": record["state"], "phone": phone, "session": token}
 
     async def _miniapp_send_code(self, sess):
@@ -2752,7 +2755,7 @@ class Bot:
             return 200, {"ok": True, "state": "pending_send"}
         if item.get("state") not in ("code_sent", "code_invalid"):
             return 200, {"ok": False, "error": "wrong_state", "detail": "当前状态不能重新发送验证码"}
-        gate = await self._miniapp_send_gate(phone)
+        gate = await self._miniapp_send_gate(phone, record=False)
         if not gate.get("ok"):
             return 200, gate
         fresh = await self.store.get_onboard()
@@ -2769,6 +2772,7 @@ class Bot:
         await self.store.save_onboard(fresh)
         digits = re.sub(r"\D", "", str(rec["created_at"]))
         self._wake(f"onboard_code:{phone}:{digits}:{_now_s()}")
+        await self._miniapp_send_gate(phone)  # 状态转好后才记冷却
         return 200, {"ok": True, "state": "pending_send"}
 
     async def _miniapp_submit_code(self, sess, body):
@@ -2902,6 +2906,14 @@ class Bot:
         sess = self.verify_miniapp_session(session_token)
         if not sess:
             return 403, {"ok": False, "error": "forbidden"}
+        try:
+            return await self._miniapp_dispatch(path, sess, body)
+        except Exception:
+            logger.exception("miniapp api failed: %s", path)
+            return 500, {"ok": False, "error": "internal",
+                         "detail": "服务端出错，验证码未发送。请稍后重试，或改用扫码登录；日志里有具体原因。"}
+
+    async def _miniapp_dispatch(self, path, sess, body):
         if path == "/api/start":
             return await self._miniapp_start(sess, body, "sms")
         if path == "/api/qr_start":
