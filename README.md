@@ -116,7 +116,7 @@ Telegram 登录分两步：先请求验证码（发到你的 Telegram 应用内�
 你需要：
 
 - 一个 Telegram 账号（要被守护的账号）。
-- 一台能长期运行 Python 的服务器（VPS、家里的电脑、树莓派都行，Python 3.10 以上）。
+- 一台能长期运行 Python 的服务器（VPS、家里的电脑、树莓派都行，Python 3.12 以上（代码用了 3.12 新语法，旧版会报 SyntaxError；用 docker compose 部署则不用管，镜像里已是 3.12））。
 - 一个 Telegram 机器人（下面第 2 步创建）。
 
 ### 2. 创建 Telegram 机器人

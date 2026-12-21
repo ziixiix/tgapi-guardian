@@ -90,3 +90,11 @@ TG_PROXY=http://用户名:密码@代理主机:端口
   没设或为空，填上再启动。
 - **启动报 TG_PROXY 格式错误**：按报错里的格式改，
   `socks5://[用户名:密码@]主机:端口`，注意带端口号。
+- **报 `SyntaxError: f-string: unmatched '['`**：Python 版本
+  太旧，代码需要 3.12 以上。宝塔等面板自带的 Python 常是
+  旧版，别用它直接跑；用 docker compose 部署（镜像已是
+  3.12），或把 Python 升到 3.12 以上。
+- **日志刷屏 `TGAPI_ADMIN_PASSWORD is not set`**：密码没传进
+  程序。把 `.env.example` 复制成 `.env`（同目录），把
+  `TGAPI_ADMIN_PASSWORD` 改成自己的密码再启动；占位符
+  `change-me-to-a-strong-password` 不是真密码。
