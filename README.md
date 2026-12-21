@@ -131,7 +131,7 @@ Telegram 登录分两步：先请求验证码（发到你的 Telegram 应用内�
 2. 点 **API development tools**，填一个应用名（随便填，比如 `tgapi-guardian`），平台选 Desktop，其他留空，点创建。
 3. 记下 **API_ID**（数字）和 **API_HASH**（字符串）。这两个只标识「你的应用」，不标识账号，多个账号共用同一份。⚠️ 不申请也能跑（不填就用内置的官方桌面端凭证），但有风险：所有部署共用同一份凭证，设备画像相同，容易撞限流、被风控关联，凭证一旦被限制所有共用者一起受影响。强烈推荐添加账号前就填好自己的（免费申请，中途换可能需重新登录）。
 
-### 4. 部署（自有服务器）
+### 4. 部署
 
 > **先说清域名这件事**：**面板 + 机器人本身不需要域名。** 只有 **Mini App**（在 Telegram 机器人里打开面板）需要一个 **HTTPS 网址**。自有服务器部署时，用本仓库的 `docker-compose.yml`，在 `.env` 里填 `DOMAIN=你的域名`，Caddy 会自动申请证书、自动反代，**不用手写反向代理配置**；`MINIAPP_ORIGIN` 填 `https://你的域名` 即可。**不用 Mini App 的话 `MINIAPP_ORIGIN` 留空**，浏览器开面板 + 机器人指令照常用，完全不需要域名。更详细的照填版教程见 [DEPLOY.md](DEPLOY.md)。
 
@@ -160,6 +160,19 @@ cp .env.example .env
 # 编辑 .env，填好变量
 python3 main.py
 ```
+
+#### 方式三：容器云平台（Northflank 等，没服务器也能部署）
+
+没有自己的服务器，可以部署到 Northflank 这类容器云平台：平台自带 HTTPS 子域名，不用买域名、不用配反向代理，Mini App 直接能用。
+
+1. 把本仓库 Fork 到你自己的 GitHub。
+2. 平台里新建服务，选从 GitHub 仓库部署，构建方式选仓库根目录的 `Dockerfile`。
+3. 在平台的环境变量里填 `TGAPI_ADMIN_PASSWORD` / `BOT_TOKEN` / `OWNER_ID`（API 凭证推荐填自己的，见上一步）。`DOMAIN` 不用填（那是自有服务器 Caddy 用的）。
+4. **挂持久化卷**：新建一个 Volume 挂到 `/app/sessions`。不挂的话容器一重启账号全没，这步最重要。
+5. 端口开 `8000` 并设为公开，平台会给你一个 `https://xxx` 地址。打开 `https://平台地址/admin` 登录面板。
+6. 要用 Mini App：`MINIAPP_ORIGIN` 填 `https://平台地址`，BotFather 里 Menu Button / Mini App 网址填 `https://平台地址/app`。
+
+注意：会话文件等于账号登录凭证，平台要选可信的；免费档注意休眠和卷容量，守护要长期在线，别选会长时间休眠的档位。
 
 #### 服务器连不上 Telegram（国内机器等）：填代理
 

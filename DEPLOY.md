@@ -1,4 +1,4 @@
-# 部署教程（自有服务器，照着填就能跑）
+# 部署教程（照着填就能跑）
 
 > ## 先说清域名这件事（群里问得最多）
 >
@@ -61,6 +61,30 @@ TG_PROXY=http://用户名:密码@代理主机:端口
 - 启动日志会打印 `Telegram 出站连接：socks5://主机:端口`
   （不打印用户名密码），确认代理生效看这一行；
   `docker compose logs app` 查看。
+
+## 部署：容器云平台（Northflank 等，没服务器也能部署）
+
+没有自己的服务器，可以部署到 Northflank 这类容器云平台：
+平台自带 HTTPS 子域名，不用买域名、不用配反向代理，
+Mini App 直接能用。
+
+1. 把本仓库 Fork 到你自己的 GitHub。
+2. 平台里新建服务，选从 GitHub 仓库部署，构建方式选仓库
+   根目录的 `Dockerfile`。
+3. 在平台的环境变量里填 `TGAPI_ADMIN_PASSWORD` /
+   `BOT_TOKEN` / `OWNER_ID`（API 凭证推荐填自己的）。
+   `DOMAIN` 不用填（那是自有服务器 Caddy 用的）。
+4. **挂持久化卷**：新建一个 Volume 挂到 `/app/sessions`。
+   不挂的话容器一重启账号全没，这步最重要。
+5. 端口开 `8000` 并设为公开，平台会给你一个
+   `https://xxx` 地址。打开 `https://平台地址/admin`
+   登录面板。
+6. 要用 Mini App：`MINIAPP_ORIGIN` 填 `https://平台地址`，
+   BotFather 里 Menu Button / Mini App 网址填
+   `https://平台地址/app`。
+
+注意：会话文件等于账号登录凭证，平台要选可信的；免费档
+注意休眠和卷容量，守护要长期在线，别选会长时间休眠的档位。
 
 ## 环境变量表
 
