@@ -134,7 +134,7 @@ Telegram 登录分两步：先请求验证码（发到你的 Telegram 应用内�
 
 ### 4. 部署
 
-> **先说清域名这件事**：**面板 + 机器人本身不需要域名。** 只有 **Mini App**（在 Telegram 机器人里打开面板）需要一个 **HTTPS 网址**。自有服务器部署时，用本仓库的 `docker-compose.yml`，在 `.env` 里填 `DOMAIN=你的域名`，Caddy 会自动申请证书、自动反代，**不用手写反向代理配置**；`MINIAPP_ORIGIN` 填 `https://你的域名` 即可。**不用 Mini App 的话 `MINIAPP_ORIGIN` 留空**，浏览器开面板 + 机器人指令照常用，完全不需要域名。更详细的照填版教程见 [DEPLOY.md](DEPLOY.md)。
+> **先说清域名这件事**：**面板 + 机器人本身不需要域名。** 只有 **Mini App**（在 Telegram 机器人里打开面板）需要一个 **HTTPS 网址**。自有服务器部署时，用本仓库的 `docker-compose.yml`，在 `.env` 里填 `DOMAIN=你的域名`（填成 `https://你的域名` 也行，会自动剥掉），Caddy 会自动申请证书、自动反代，**不用手写反向代理配置**；`MINIAPP_ORIGIN` 填 `https://你的域名` 即可。**不用 Mini App 的话 `MINIAPP_ORIGIN` 留空**，浏览器开面板 + 机器人指令照常用，完全不需要域名。更详细的照填版教程见 [DEPLOY.md](DEPLOY.md)。
 
 #### 方式一：docker compose + Caddy 自动 HTTPS（推荐）
 

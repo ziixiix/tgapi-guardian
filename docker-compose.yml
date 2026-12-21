@@ -31,7 +31,10 @@ services:
       - caddy_data:/data
       - caddy_config:/config
     # 自动申请/续期 HTTPS 证书并反代到 app，无需手写反向代理配置。
-    command: caddy reverse-proxy --from ${DOMAIN} --to app:8000
+    # DOMAIN 填成 https://你的域名 也没关系，启动时自动剥掉协议头和末尾斜杠。
+    command: >
+      sh -c 'D=$$(echo "$$DOMAIN" | sed -e "s#^https://##" -e "s#^http://##" -e "s#/\$$##");
+      exec caddy reverse-proxy --from "$$D" --to app:8000'
 
 volumes:
   caddy_data:
