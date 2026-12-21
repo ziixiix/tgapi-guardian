@@ -1,3 +1,4 @@
+// migrate_d1_to_local.mjs — 迁移工具：把旧版 Worker 的 D1 数据迁到本地状态
 // TG Guardian D1 -> local state migration tool (STEP 2 cutover).
 //
 // Copies every key from the tg-guardian D1 database's kv_store table
