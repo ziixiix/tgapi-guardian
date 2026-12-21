@@ -1,4 +1,6 @@
-"""Tests for bot.py — the step-2 Telegram bot frontend.
+"""test_bot.py — 机器人前端测试
+
+Tests for bot.py — the step-2 Telegram bot frontend.
 
 FakeApi records Bot API calls and returns canned responses; FakeState
 is an in-memory string-key store (the raw KV-layout surface bot.py

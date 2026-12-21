@@ -1,4 +1,6 @@
-"""Merged tgapi panel + TG Guardian (v0.6.0-panel.2) — tests.
+"""test_merged.py — 面板与守护合并版测试
+
+Merged tgapi panel + TG Guardian (v0.7.0) — tests.
 
 Ported from the standalone monitor's stub tests (v0.5.33 scenarios:
 Mini App QR branches, same-pass 2FA, submit directive, fast poll,
@@ -199,7 +201,7 @@ G.API_HASH = "testhash"
 
 # The backend instance the guardian module built at import reads env
 # (empty here); every test patches its methods with capture stubs.
-check("VERSION is v0.6.0-panel.2", G.VERSION == "v0.6.0-panel.2", G.VERSION)
+check("VERSION is v0.7.0", G.VERSION == "v0.7.0", G.VERSION)
 check("guardian disabled without env credentials", G.guardian_enabled() is False)
 
 # True originals (the ported scenarios monkeypatch these; restore after).
@@ -294,7 +296,7 @@ def test_backend_contract():
     be.send_bot_alert("TG Guardian：测试", label="主号")
     check("backend alert with a label prefixes it",
           any("TG Guardian【主号】：测试" in t for t in api.sent_texts()), api.sent_texts())
-    be.upload_heartbeat("447700901000", "v0.6.0-panel.1", [{"hash": "1"}])
+    be.upload_heartbeat("447700901000", "v0.7.0", [{"hash": "1"}])
     check("backend heartbeat stores the device snapshot, no session string",
           gs.get_sessions(state, "447700901000") == [{"hash": "1"}]
           and "session_string" not in json.dumps(gs.get_sessions(state, "447700901000")))
@@ -767,7 +769,7 @@ G.BACKEND.report_onboard_qr = GB.GuardianBackend.report_onboard_qr.__get__(G.BAC
 G.BACKEND.send_qr_photo = GB.GuardianBackend.send_qr_photo.__get__(G.BACKEND)
 
 # =======================================================================
-# Merged-build scenarios (v0.6.0-panel.1)
+# Merged-build scenarios (v0.7.0)
 # =======================================================================
 
 class FakeGuardClient:

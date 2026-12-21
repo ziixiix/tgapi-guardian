@@ -1,4 +1,6 @@
-"""Tests for guardian_state.py (STEP 2 local state layer).
+"""test_guardian_state.py — 本地状态存储测试
+
+Tests for guardian_state.py (STEP 2 local state layer).
 
 Run: python3 tests/test_guardian_state.py
 (or: python3 -m unittest tests.test_guardian_state -v, from the repo root)
