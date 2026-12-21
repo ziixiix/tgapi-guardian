@@ -301,7 +301,7 @@ node tools/migrate_d1_to_local.mjs verify --account <你的 Cloudflare 账号 ID
 ## 测试
 
 ```bash
-python3 tests/test_merged.py            # 面板 + 守护回归（687 项）
+python3 tests/test_merged.py            # 面板 + 守护回归（688 项）
 python3 -m unittest discover -s tests -p "test_bot.py"            # 机器人前端（73 项）
 python3 -m unittest discover -s tests -p "test_guardian_state.py" # 本地状态存储（28 项）
 node tools/migrate_d1_to_local.mjs --selftest   # 迁移工具自检

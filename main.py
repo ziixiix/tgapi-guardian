@@ -2296,7 +2296,9 @@ if(m==="get"){u.search=new URLSearchParams(fd).toString();go(u);return true;}
 if(busy)return true;busy=true;
 fetch(u.href,{method:"POST",credentials:"same-origin",
 body:(f.getAttribute("enctype")||"").indexOf("multipart")>=0?fd:new URLSearchParams(fd)})
-.then(function(r){busy=false;if(!r.redirected){alert("Request failed ("+r.status+")");return;}go(new URL(r.url));})
+.then(function(r){if(r.redirected){busy=false;go(new URL(r.url));return;}
+if(!r.ok){busy=false;alert("Request failed ("+r.status+")");return;}
+return r.text().then(function(h){busy=false;document.open();document.write(h);document.close();});})
 .catch(function(){busy=false;alert("Network error");});
 return true;}
 window.addEventListener("submit",function(e){if(!e.defaultPrevented&&send(e.target,e.submitter))e.preventDefault();});

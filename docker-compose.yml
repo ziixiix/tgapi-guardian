@@ -2,9 +2,8 @@
 # 自有服务器一键部署：面板 + Caddy 自动 HTTPS 反向代理。
 # 用法：cp .env.example .env，填好变量（DOMAIN 填你的域名，
 # DNS 先解析到这台服务器），然后 docker compose up -d。
-# 没有域名时：删掉 caddy 服务、把 app 的 ports 改成 "8000:8000"，
-# 用 http://服务器IP:8000 打开面板（能用，但 Mini App 需要 HTTPS，
-# 那种情况请用平台部署自带的 https 子域名，见 DEPLOY.md）。
+# 没有域名时：改用 docker-compose.nodomain.yml（8000 端口直连，
+# http://服务器IP:8000/admin 打开，Mini App 不可用）。
 services:
   app:
     build: .

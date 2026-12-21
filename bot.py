@@ -1232,6 +1232,14 @@ class _Store:
 # Bot frontend
 # ---------------------------------------------------------------------------
 
+def normalize_miniapp_origin(v):
+    """容错清洗 MINIAPP_ORIGIN：去空格引号、裸域名自动补 https://、去末尾斜杠。"""
+    v = (v or "").strip().strip("\"'").strip().rstrip("/")
+    if v and "://" not in v:
+        v = "https://" + v
+    return v
+
+
 class Bot:
     """Telegram bot frontend running inside the panel process.
 
@@ -1251,7 +1259,7 @@ class Bot:
         self.api = api
         self.owner_id = owner_id
         self.wake = wake
-        self.miniapp_origin = miniapp_origin or ""
+        self.miniapp_origin = normalize_miniapp_origin(miniapp_origin)
         self.offset = None
         self.last_poll_ok = None
         self.last_poll_error = None
