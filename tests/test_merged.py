@@ -1759,7 +1759,7 @@ def test_guard_list_detail():
     try:
         P1, P2 = _guard_fixture_two_accounts(panel_tmp)
         html = PANEL.guard_page_html()
-        check("list: both accounts shown", "主账号" in html and "+44-7700903701" in html, html[:800])
+        check("list: both accounts shown, legacy tag hidden", "主账号" not in html and "+44-7700903700" in html and "+44-7700903701" in html, html[:800])
         check("list: Worker name is not used for display",
               "Worker名字一" not in html and "Worker名字二" not in html)
         check("list: no tail-number display", "尾号" not in html)
@@ -1839,9 +1839,9 @@ def test_guard_list_detail():
         check("list: all guarded -> 已全部受保护", "已全部受保护" in html)
         html_unknown = PANEL.guard_page_html(account="9999999999999")
         check("list: unknown account falls back to the list",
-              "主账号" in html_unknown and "待处理新设备" not in html_unknown)
+              "主账号" not in html_unknown and "+44-7700903700" in html_unknown and "待处理新设备" not in html_unknown)
         d1 = PANEL.guard_page_html(account=P1)
-        check("detail P1: title is the tag", "主账号" in d1)
+        check("detail P1: legacy tag not shown as title", "主账号" not in d1)
         check("detail P1: full number in the header", "+44-7700903700" in d1)
         check("detail P1: only its pending device", "AAA" in d1 and "BBB" not in d1)
         check("detail P1: no parent-level back link (cut by user)",
@@ -1849,7 +1849,7 @@ def test_guard_list_detail():
         check("detail P1: time inputs prefilled seconds",
               'value="300"' in d1 and 'value="600"' in d1)
         check("detail P1: unit placeholder", "例如 300 / 5m / 1h，默认按秒" in d1)
-        check("detail P1: tag input prefilled", 'name="tag" value="主账号"' in d1)
+        check("detail P1: legacy tag input empty", 'name="tag" value=""' in d1)
         check("detail P1: trusted session has a 退出 button",
               d1.count('action="/admin/guard/revoke-session"') == 1
               and 'name="hash" value="222"' in d1 and ">退出</button>" in d1)
@@ -2174,7 +2174,7 @@ def test_guard_push_alert():
         G.ACCOUNTS["447700903700"] = acct
         G.send_push_alert("code", acct)
         check("push alert: code body is the fixed safe string",
-              recorded[-1][1] == "主账号（尾号 3700）：收到新的登录验证码，请打开面板查看", recorded[-1])
+              recorded[-1][1] == "尾号 3700：收到新的登录验证码，请打开面板查看", recorded[-1])
         check("push alert: code body has no code digits",
               not re.search(r"\d{5,6}", recorded[-1][1]), recorded[-1])
         G.send_push_alert("device", acct)
@@ -4482,6 +4482,26 @@ def test_deploy_ease():
           and "MINIAPP_ORIGIN=" in env_ex)
 
 test_deploy_ease()
+
+def test_no_main_label():
+    import bot as BOT
+    check("label: bot legacy name shows tail only",
+          BOT.account_label({"phone": "447700903700", "name": "主账号"}) == "尾号 3700")
+    check("label: guardian legacy name shows tail only",
+          G.Acct("447700903700", "主账号").label == "尾号 3700")
+    acct = G.Acct("447700903700", "工作号")
+    check("label: custom name kept", acct.label == "工作号（尾号 3700）")
+    src = open(os.path.join(MERGED_DIR, "guardian.py"), encoding="utf-8").read()
+    check("phone: empty PHONE registers no seed account",
+          "if PHONE and not data.get" in src
+          and 'register_account(PHONE, "")' in src)
+    check("phone: register empty phone is a no-op",
+          G.BACKEND.register_account("", "") is False)
+    env_ex = open(os.path.join(MERGED_DIR, ".env.example"), encoding="utf-8").read()
+    check("env example: PHONE optional, no main-account wording",
+          "主账号" not in env_ex)
+
+test_no_main_label()
 
 print("\ntest_merged: %d passed, %d failed" % (passed, failed))
 shutil.rmtree(_TMP, ignore_errors=True)
