@@ -1409,3 +1409,31 @@ class MiniappOriginNormalizeTests(unittest.TestCase):
         self.assertEqual(n(""), "")
         self.assertEqual(n(None), "")
         self.assertEqual(n("https://a.example"), "https://a.example")
+
+
+class MiniappInternalFixTests(unittest.IsolatedAsyncioTestCase):
+    async def test_send_gate_record_timing(self):
+        b, state, api, wakes = make_bot()
+        # 只检查不记账：连续两次都放行（首发失败重试不被冷却拦）
+        self.assertTrue((await b._miniapp_send_gate("447700900001", record=False))["ok"])
+        self.assertTrue((await b._miniapp_send_gate("447700900001", record=False))["ok"])
+        # 记账后立刻再查被冷却拦
+        self.assertTrue((await b._miniapp_send_gate("447700900001"))["ok"])
+        verdict = await b._miniapp_send_gate("447700900001", record=False)
+        self.assertFalse(verdict["ok"])
+        self.assertEqual(verdict["error"], "rate_limited")
+
+    async def test_miniapp_exception_returns_detail(self):
+        b, state, api, wakes = make_bot()
+        async def boom(sess, body, kind):
+            raise RuntimeError("boom")
+        b._miniapp_start = boom
+        status, body = await b.handle_miniapp_api(
+            "/api/auth", {"init_data": init_data_for(TOKEN, OWNER_ID)}, {})
+        self.assertEqual(status, 200, body)
+        with self.assertLogs("bot", level="ERROR"):
+            status, body = await b.handle_miniapp_api(
+                "/api/start", {"phone": "+447700900001"},
+                {"X-Session": body["session"]})
+        self.assertEqual(status, 500)
+        self.assertIn("扫码", body["detail"])
