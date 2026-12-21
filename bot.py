@@ -352,6 +352,8 @@ def account_label(a):
     phone = a.get("phone") or ""
     tail = phone[-4:] if phone else "????"
     name = a.get("name") or ""
+    if name == "主账号":  # legacy seed label: show tail only
+        name = ""
     return f"{name}（尾号 {tail}）" if name else f"尾号 {tail}"
 
 

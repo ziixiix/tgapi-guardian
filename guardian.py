@@ -379,7 +379,7 @@ class Acct:
 
     def __init__(self, phone: str, name: str = ""):
         self.phone = phone
-        self.name = name or ""
+        self.name = "" if name == "主账号" else (name or "")
         # TGID that started onboarding this account (0 = owner);
         # handed to the panel meta as added_by on _finish_onboard.
         self.added_by = 0
@@ -455,7 +455,8 @@ class Acct:
     @property
     def label(self) -> str:
         tail = self.phone[-4:] if self.phone else "????"
-        return f"{self.name}（尾号 {tail}）" if self.name else f"尾号 {tail}"
+        name = "" if self.name == "主账号" else self.name
+        return f"{name}（尾号 {tail}）" if name else f"尾号 {tail}"
 
 
 ACCOUNTS: dict = {}  # phone -> Acct
@@ -3136,8 +3137,8 @@ async def guardian_main() -> None:
             await cleanup_accounts(data)
             # Re-register the main account if the Worker has no accounts
             # yet (e.g. KV was wiped), at most once an hour.
-            if not data.get("accounts") and time.time() - last_register >= 3600:
-                BACKEND.register_account(PHONE, "主账号")
+            if PHONE and not data.get("accounts") and time.time() - last_register >= 3600:
+                BACKEND.register_account(PHONE, "")
                 last_register = time.time()
             now = time.time()
             # Fast check window (v0.5.10): a code was requested recently,

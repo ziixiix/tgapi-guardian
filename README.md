@@ -125,11 +125,11 @@ Telegram 登录分两步：先请求验证码（发到你的 Telegram 应用内�
 2. 记下它给你的 **BOT_TOKEN**（一长串 `数字:字母`）。
 3. 再去 @userinfobot 发任意消息，它会告诉你自己的 Telegram 用户 ID，记下这个 **OWNER_ID**（一串数字）。
 
-### 3. 申请 Telegram API ID / Hash
+### 3. 申请 Telegram API ID / Hash（可选但推荐）
 
 1. 打开 https://my.telegram.org ，用你的 Telegram 账号登录。
 2. 点 **API development tools**，填一个应用名（随便填，比如 `tgapi-guardian`），平台选 Desktop，其他留空，点创建。
-3. 记下 **API_ID**（数字）和 **API_HASH**（字符串）。这两个只标识「你的应用」，不标识账号，多个账号共用同一份。
+3. 记下 **API_ID**（数字）和 **API_HASH**（字符串）。这两个只标识「你的应用」，不标识账号，多个账号共用同一份。不申请也行：不填就用内置桌面端凭证也能跑，但共用凭证可能限流、设备画像相同；推荐添加账号前就填好自己的（免费申请，中途换可能需重新登录）。
 
 ### 4. 部署（自有服务器）
 
@@ -141,7 +141,7 @@ Telegram 登录分两步：先请求验证码（发到你的 Telegram 应用内�
 git clone https://github.com/ziixiix/tgapi-guardian.git
 cd tgapi-guardian
 cp .env.example .env
-# 编辑 .env：填 TGAPI_ADMIN_PASSWORD / BOT_TOKEN / OWNER_ID / API_ID / API_HASH / PHONE，
+# 编辑 .env：填 TGAPI_ADMIN_PASSWORD / BOT_TOKEN / OWNER_ID，
 # DOMAIN=你的域名，MINIAPP_ORIGIN=https://你的域名（域名 DNS 先解析到服务器，80/443 放行）
 docker compose up -d
 ```
@@ -173,11 +173,11 @@ TG_PROXY=http://用户名:密码@代理主机:端口
 
 `https://` 开头按 HTTP CONNECT 处理；不填 = 直连。格式写错启动时会直接报错并告诉你正确格式，不会静默直连；启动日志会打印 `Telegram 出站连接：socks5://主机:端口`（不打印用户名密码），看这一行确认代理生效。
 
-第一次启动没有会话文件，它会在终端里问你要手机号和验证码（Telegram 发来的登录验证码），照着输就行。登录成功后会生成会话文件（`sessions/` 里），以后启动就不用再登录了。
+第一次启动还没有账号，打开面板登录后按下一步添加账号即可。
 
 ### 5. 添加账号
 
-主账号是启动时用 `PHONE` 指定的那个。想再加账号，有两种办法：
+账号都在面板或机器人里添加，不用在环境变量里预填手机号。添加账号有两种办法：
 
 - **机器人里加（推荐）**：点机器人主菜单里的「➕ 添加账号」按钮，会在机器人里打开一个添加页面（Mini App）：填手机号（带国家区号，可以带 `+` 和空格）和一个显示名字，点「发送验证码」；把 Telegram 发来的验证码填进去；账号开了二级密码的，把二级密码也一起填上（没开就留空），点「提交登录」，一次完成。也可以在页面里选扫码登录。
 - **面板里加**：打开面板「添加账号」页，流程一样。
@@ -231,9 +231,8 @@ Mini App 要求 HTTPS 网址；面板和机器人本身不需要域名，不用 
 | `TGAPI_ADMIN_PASSWORD` | 面板登录密码，自己设一个强的 | 必填（没设拒绝启动） |
 | `BOT_TOKEN` | 第 2 步得到的机器人 token | 必填（要开守护） |
 | `OWNER_ID` | 第 2 步得到的你的用户 ID | 必填（要开守护） |
-| `API_ID` | 第 3 步得到的 Telegram API ID | 必填 |
-| `API_HASH` | 第 3 步得到的 Telegram API Hash | 必填 |
-| `PHONE` | 主账号手机号，带国家码，如 `+8613800138000` | 必填 |
+| `API_ID` / `API_HASH` | 可选但推荐填自己的：my.telegram.org 免费申请，推荐添加账号前填好（中途换可能需重新登录）；不填用内置桌面端凭证也能跑，但共用凭证可能限流、设备画像相同 | 可选（推荐填） |
+| `PHONE` | 旧部署兼容的种子账号手机号，带国家码；不填没影响，账号在面板/机器人里添加 | 可选 |
 | `MINIAPP_ORIGIN` | Mini App 的 HTTPS 地址，即 `https://你的域名`（compose/Caddy 的域名）；不用 Mini App 留空 | 可选 |
 | `DOMAIN` | compose 里 Caddy 的域名（自动 HTTPS）；无域名端口直连时不用 | 可选 |
 | `TG_PROXY` | `socks5://[用户:密码@]主机:端口` 或 `http://...`；服务器连不上 Telegram 时填，留空直连 | 可选 |
@@ -288,7 +287,7 @@ node tools/migrate_d1_to_local.mjs verify --account <你的 Cloudflare 账号 ID
 ## 测试
 
 ```bash
-python3 tests/test_merged.py            # 面板 + 守护回归（681 项）
+python3 tests/test_merged.py            # 面板 + 守护回归（687 项）
 python3 -m unittest discover -s tests -p "test_bot.py"            # 机器人前端（73 项）
 python3 -m unittest discover -s tests -p "test_guardian_state.py" # 本地状态存储（28 项）
 node tools/migrate_d1_to_local.mjs --selftest   # 迁移工具自检

@@ -72,7 +72,8 @@ TG_PROXY=http://用户名:密码@代理主机:端口
 | `DOMAIN` | | compose 里 Caddy 的域名（自动 HTTPS）；无域名端口直连时不用 |
 | `MINIAPP_ORIGIN` | | Mini App 的 HTTPS 地址，即 `https://你的域名`（compose/Caddy 的域名）；不用 Mini App 留空 |
 | `TG_PROXY` | | `socks5://[用户:密码@]主机:端口` 或 `http://...`；连不上 Telegram 时填，留空直连 |
-| `API_ID` / `API_HASH` | | my.telegram.org 申请的凭证；不填用内置桌面端凭证 |
+| `API_ID` / `API_HASH` | | 可选但推荐填自己的：my.telegram.org 免费申请，推荐添加账号前填好（中途换可能需重新登录）；不填用内置桌面端凭证也能跑，但共用凭证可能限流、设备画像相同 |
+| `PHONE` | | 旧部署兼容的种子账号手机号；不填没影响，账号在面板/机器人里添加 |
 | `PORT` | | 容器内监听端口，默认 8000，一般不用改 |
 
 ## 常见问题

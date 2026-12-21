@@ -569,6 +569,8 @@ class GuardianBackend:
     def _onboard_message(self, state, phone, name, detail):
         """Owner reminder for an onboard transition (Worker messages
         map, v1.4.38: plain text, no main-menu keyboard)."""
+        if name == "主账号":
+            name = ""
         label = ("%s（尾号 %s）" % (name, phone[-4:]) if name
                  else "尾号 %s" % phone[-4:])
         messages = {
@@ -1287,7 +1289,7 @@ class GuardianBackend:
     # ------------------------------------------------------------ Bot API
     def send_bot_alert(self, text, label=None):
         """Send a message via the TG Guardian Bot (Bot API, no MTProto
-        needed). `label` (e.g. "主账号（尾号 7663）") is inserted after
+        needed). `label` (e.g. "尾号 7663") is inserted after
         "TG Guardian" when several accounts are guarded, as before."""
         if not self.bot or not self.owner_id:
             log.warning("BOT_TOKEN / OWNER_ID missing, alert not sent: %s",

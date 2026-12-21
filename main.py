@@ -1202,6 +1202,8 @@ def load_meta(account_id):
     data.setdefault("latest_code", "")
     data.setdefault("latest_code_ts", 0)
     data.setdefault("tag", "")
+    if data.get("tag") == "主账号":  # legacy seed label: no tag
+        data["tag"] = ""
     data.setdefault("created_at", 0)
     data.setdefault("last_login_at", 0)
     data.setdefault("device", None)
