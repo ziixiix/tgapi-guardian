@@ -1,4 +1,6 @@
-"""TG Guardian local state store (STEP 2 of the panel merge).
+"""guardian_state.py — 本地状态存储：守护设置、授权与记录的 JSON 持久化
+
+TG Guardian local state store (STEP 2 of the panel merge).
 
 Replaces the Cloudflare D1 ``kv_store`` table (Worker v1.4.42) with one
 JSON file on the panel volume, ``sessions/guardian_state.json``.

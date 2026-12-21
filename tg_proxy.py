@@ -1,4 +1,6 @@
-"""TG_PROXY support: one env var routes every outbound Telegram
+"""tg_proxy.py — 代理支持：TG_PROXY 让 Telegram 出站连接走 SOCKS5/HTTP 代理
+
+TG_PROXY support: one env var routes every outbound Telegram
 connection (Telethon MTProto clients + Bot API HTTPS) through a
 SOCKS5 or HTTP proxy, for servers that cannot reach Telegram
 directly (e.g. mainland-China hosts).

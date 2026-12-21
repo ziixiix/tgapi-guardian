@@ -1,4 +1,6 @@
-"""GuardianBackend — the single narrow interface between the guardian
+"""guardian_backend.py — 守护后端接口：连接守护逻辑、面板与本地状态
+
+GuardianBackend — the single narrow interface between the guardian
 logic (guardian.py) and the panel tab (main.py) on one side, and the
 bot frontend + local state on the other.
 

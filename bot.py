@@ -1,4 +1,6 @@
-"""TG Guardian bot frontend — step 2 of the TG Guardian x tgapi panel merge.
+"""bot.py — 机器人前端：指令、键盘、告警发送与 Mini App 入口
+
+TG Guardian bot frontend — step 2 of the TG Guardian x tgapi panel merge.
 
 Ported from tg-guardian/worker.js v1.4.44 (md5
 17374d62b3e2860dd7049f95be300064), the behavior source of truth.

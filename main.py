@@ -1,3 +1,4 @@
+# main.py — 面板主程序：接码面板、账号管理、Mini App 与守护进程入口
 import asyncio
 import uuid
 import re

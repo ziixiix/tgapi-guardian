@@ -1,3 +1,4 @@
+# Dockerfile — 容器镜像构建：面板运行环境
 FROM python:3.12-slim
 WORKDIR /app
 COPY requirements.txt .

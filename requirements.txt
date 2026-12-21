@@ -1,3 +1,4 @@
+# requirements.txt — Python 依赖清单
 telethon
 python-socks[asyncio]
 segno

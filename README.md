@@ -4,7 +4,7 @@
 
 一个进程同时做两件事：Telegram 接码面板（收验证码、管理会话）和 TG Guardian 反登录守护（看住你的账号，有人异地登录或盗用验证码时立刻提醒你，一键放行或踢掉冻结）。不用 Cloudflare，所有东西都在你自己的服务器上跑。
 
-这是面板版（v0.6.0-panel.2）
+这是面板版（v0.7.0）
 
 只有守护功能、不带面板的轻量化旧版（Cloudflare Worker + 独立监控）在  https://github.com/ziixiix/tg-guardian
 
@@ -58,6 +58,56 @@ Telegram 登录分两步：先请求验证码（发到你的 Telegram 应用内�
 - **新设备**：监控端会检查授权会话，发现多出来的会话就提醒你；你点「踢掉」，它就用自己的已授权会话把那个会话注销掉。收到验证码后的 5 分钟内，检查会加快到每 3 秒一次，5 分钟后恢复每 60 秒。
 - **验证码**：777000 的消息一到就实时提醒你；你点「拒绝」，监控端冻结这个账号的二级密码，对方拿着验证码也登不进来。
 - **Flood 保护**：监控端触发 Telegram 的 Flood 保护。触发后一段时间内，这个手机号收不到验证码、谁也登不进新设备——包括你自己；已经登录的设备不受影响。这就是「反登录」：不是去改密码，而是让 Telegram 暂时拒绝所有新登录。
+
+## 文件说明
+
+仓库里每个文件是干什么的：
+
+**入口与面板**
+
+| 文件 | 职责 |
+|---|---|
+| `main.py` | 面板主程序：接码面板、账号管理、Mini App 与守护进程入口 |
+| `bot.py` | 机器人前端：指令、键盘、告警发送与 Mini App 入口 |
+| `push.py` | Web Push 推送：面板 PWA 的手机通知（VAPID） |
+| `sw.js` | Service Worker：接收推送通知并在点击时打开面板 |
+| `icon.png` | 面板图标（PWA / 主屏幕图标） |
+| `tg_proxy.py` | 代理支持：`TG_PROXY` 让 Telegram 出站连接走 SOCKS5/HTTP 代理 |
+
+**守护**
+
+| 文件 | 职责 |
+|---|---|
+| `guardian.py` | 反登录守护核心：新设备登录监测、Flood/2FA 保护与处置 |
+| `guardian_backend.py` | 守护后端接口：连接守护逻辑、面板与本地状态 |
+| `guardian_state.py` | 本地状态存储：守护设置、授权与记录的 JSON 持久化 |
+
+**部署**
+
+| 文件 | 职责 |
+|---|---|
+| `docker-compose.yml` | 一键部署：面板 + Caddy 自动 HTTPS 反向代理 |
+| `Dockerfile` | 容器镜像构建：面板运行环境 |
+| `requirements.txt` | Python 依赖清单 |
+| `.env.example` | 环境变量示例：复制为 `.env` 后填自己的值 |
+| `.gitignore` | Git 忽略清单（会话、`.env` 等不进仓库） |
+
+**文档**
+
+| 文件 | 职责 |
+|---|---|
+| `README.md` | 项目说明（本文件） |
+| `DEPLOY.md` | 部署教程：自有服务器一步步部署与常见问题 |
+| `LICENSE` | 开源协议（MIT） |
+
+**测试与工具**
+
+| 文件 | 职责 |
+|---|---|
+| `tests/test_merged.py` | 面板与守护合并版测试 |
+| `tests/test_bot.py` | 机器人前端测试 |
+| `tests/test_guardian_state.py` | 本地状态存储测试 |
+| `tools/migrate_d1_to_local.mjs` | 迁移工具：把旧版 Worker 的 D1 数据迁到本地状态 |
 
 ## 快速开始
 

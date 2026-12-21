@@ -1,3 +1,4 @@
+// sw.js — Service Worker：接收推送通知并在点击时打开面板
 // TG接码 / TG守护 service worker: shows push notifications and opens
 // the panel when one is tapped. The payload carries only a title and a
 // short body — never a verification code, a password, or a secret.

@@ -1,3 +1,4 @@
+# docker-compose.yml — 一键部署：面板 + Caddy 自动 HTTPS 反向代理
 # 自有服务器一键部署：面板 + Caddy 自动 HTTPS 反向代理。
 # 用法：cp .env.example .env，填好变量（DOMAIN 填你的域名，
 # DNS 先解析到这台服务器），然后 docker compose up -d。
