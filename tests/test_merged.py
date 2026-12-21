@@ -2429,8 +2429,23 @@ def test_miniapp_panel():
               and "contentSafeAreaInset" in PANEL.TG_MINIAPP_SCRIPT
               and "safeAreaInset" in PANEL.TG_MINIAPP_SCRIPT
               and 'document.body.style.paddingTop' in PANEL.TG_MINIAPP_SCRIPT
-              and 'onEvent("viewportChanged",tgApplySafeArea)' in PANEL.TG_MINIAPP_SCRIPT
+              and 'onEvent("viewportChanged",function(){tgApplySafeArea();tgApplyChromeColor();})' in PANEL.TG_MINIAPP_SCRIPT
               and 'if(top<100)top=100' in PANEL.TG_MINIAPP_SCRIPT)
+        check("panel script: Mini App chrome color follows rendered --bg (status bar readable)",
+              "function tgApplyChromeColor" in PANEL.TG_MINIAPP_SCRIPT
+              and 'getPropertyValue("--bg")' in PANEL.TG_MINIAPP_SCRIPT
+              and 'matchMedia("(prefers-color-scheme: dark)")' in PANEL.TG_MINIAPP_SCRIPT
+              and '"#0b0d12"' in PANEL.TG_MINIAPP_SCRIPT
+              and '"#f5f7fb"' in PANEL.TG_MINIAPP_SCRIPT
+              and "tg.setHeaderColor(c)" in PANEL.TG_MINIAPP_SCRIPT
+              and "tg.setBackgroundColor(c)" in PANEL.TG_MINIAPP_SCRIPT
+              and "tg.setBottomBarColor(c)" in PANEL.TG_MINIAPP_SCRIPT
+              and '"bg_color"' not in PANEL.TG_MINIAPP_SCRIPT)
+        check("panel script: Mini App reapplies chrome color on theme/viewport change",
+              'onEvent("themeChanged",tgApplyChromeColor)' in PANEL.TG_MINIAPP_SCRIPT
+              and 'onEvent("viewportChanged",function(){tgApplySafeArea();tgApplyChromeColor();})' in PANEL.TG_MINIAPP_SCRIPT)
+        check("panel entry: /app sets dark header color before redirect",
+              'tg.setHeaderColor("#0b0d12")' in PANEL.MINIAPP_PANEL_HTML)
         check("panel script: Mini App hides the push notification switch",
               "function tgHidePush" in PANEL.TG_MINIAPP_SCRIPT
               and "tgHidePush()" in PANEL.TG_MINIAPP_SCRIPT
