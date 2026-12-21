@@ -1,0 +1,37 @@
+# 自有服务器一键部署：面板 + Caddy 自动 HTTPS 反向代理。
+# 用法：cp .env.example .env，填好变量（DOMAIN 填你的域名，
+# DNS 先解析到这台服务器），然后 docker compose up -d。
+# 没有域名时：删掉 caddy 服务、把 app 的 ports 改成 "8000:8000"，
+# 用 http://服务器IP:8000 打开面板（能用，但 Mini App 需要 HTTPS，
+# 那种情况请用平台部署自带的 https 子域名，见 DEPLOY.md）。
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # 容器内监听 8000；对外只经 Caddy，不直接暴露。
+      PORT: "8000"
+    volumes:
+      # 账号会话/状态持久化：不挂这个卷，重启后账号全没。
+      - ./sessions:/app/sessions
+    expose:
+      - "8000"
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?请在 .env 里填 DOMAIN=你的域名}
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    # 自动申请/续期 HTTPS 证书并反代到 app，无需手写反向代理配置。
+    command: caddy reverse-proxy --from ${DOMAIN} --to app:8000
+
+volumes:
+  caddy_data:
+  caddy_config:

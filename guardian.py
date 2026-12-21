@@ -190,6 +190,8 @@ import time
 from datetime import datetime, timedelta, timezone
 
 import segno
+
+import tg_proxy
 from guardian_backend import backend_from_env
 from telethon import TelegramClient, events
 from telethon import password as pwd_mod
@@ -1408,7 +1410,8 @@ async def run_2fa_flood(acct: Acct, event_id: str) -> dict:
     throwaway_authorized = False
     try:
         _api_id, _api_hash = _creds(phone)
-        client2 = TelegramClient(_tmp_session_base("2fa", phone), _api_id, _api_hash)
+        client2 = TelegramClient(_tmp_session_base("2fa", phone), _api_id, _api_hash,
+                       proxy=tg_proxy.telethon_proxy())
         await client2.connect()
         # Clear any stale capture, then request ONE fresh code.
         acct.captured_code = None
@@ -1798,7 +1801,8 @@ async def probe_flood(acct: Acct) -> dict:
     client2 = None
     try:
         _api_id, _api_hash = _creds(phone)
-        client2 = TelegramClient(_tmp_session_base("probe", phone), _api_id, _api_hash)
+        client2 = TelegramClient(_tmp_session_base("probe", phone), _api_id, _api_hash,
+                       proxy=tg_proxy.telethon_proxy())
         await client2.connect()
         acct.captured_code = None
         acct.capture_active = True
@@ -2506,7 +2510,8 @@ async def _ensure_onboard_client(acct: Acct) -> None:
         await _drop_onboard_client(acct)
     if acct.client is None:
         _api_id, _api_hash = _creds(acct.phone)
-        client = TelegramClient(acct.session_name, _api_id, _api_hash)
+        client = TelegramClient(acct.session_name, _api_id, _api_hash,
+                       proxy=tg_proxy.telethon_proxy())
         client.add_event_handler(make_code_handler(acct), events.NewMessage(from_users=777000))
         await client.connect()
         acct.client = client

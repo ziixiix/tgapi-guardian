@@ -81,27 +81,49 @@ Telegram 登录分两步：先请求验证码（发到你的 Telegram 应用内�
 2. 点 **API development tools**，填一个应用名（随便填，比如 `tgapi-guardian`），平台选 Desktop，其他留空，点创建。
 3. 记下 **API_ID**（数字）和 **API_HASH**（字符串）。这两个只标识「你的应用」，不标识账号，多个账号共用同一份。
 
-### 4. 部署
+### 4. 部署（自有服务器）
+
+> **先说清域名这件事**：**面板 + 机器人本身不需要域名。** 只有 **Mini App**（在 Telegram 机器人里打开面板）需要一个 **HTTPS 网址**。自有服务器部署时，用本仓库的 `docker-compose.yml`，在 `.env` 里填 `DOMAIN=你的域名`，Caddy 会自动申请证书、自动反代，**不用手写反向代理配置**；`MINIAPP_ORIGIN` 填 `https://你的域名` 即可。**不用 Mini App 的话 `MINIAPP_ORIGIN` 留空**，浏览器开面板 + 机器人指令照常用，完全不需要域名。更详细的照填版教程见 [DEPLOY.md](DEPLOY.md)。
+
+#### 方式一：docker compose + Caddy 自动 HTTPS（推荐）
 
 ```bash
-git clone https://github.com/<你的用户名>/tgapi-guardian.git
+git clone https://github.com/ziixiix/tgapi-guardian.git
 cd tgapi-guardian
+cp .env.example .env
+# 编辑 .env：填 TGAPI_ADMIN_PASSWORD / BOT_TOKEN / OWNER_ID / API_ID / API_HASH / PHONE，
+# DOMAIN=你的域名，MINIAPP_ORIGIN=https://你的域名（域名 DNS 先解析到服务器，80/443 放行）
+docker compose up -d
+```
+
+打开 `https://你的域名/admin`，用 `TGAPI_ADMIN_PASSWORD` 登录面板。证书申请、续期、反向代理全由 Caddy 自动完成。会话存在 `./sessions`（compose 已挂卷），重启不丢，别删这个目录。
+
+#### 方式二：没有域名，端口直连
+
+删掉 `docker-compose.yml` 里的 caddy 服务，把 app 的 `expose` 换成 `ports: ["8000:8000"]`，`MINIAPP_ORIGIN` 留空，用 `http://服务器IP:8000/admin` 打开面板。面板和机器人功能都正常，只是 Mini App 用不了（需要 HTTPS 网址，见上面说明）。
+
+也可以不用 Docker，直接跑：
+
+```bash
 pip install -r requirements.txt
 cp .env.example .env
-# 编辑 .env，填好下面的变量
+# 编辑 .env，填好变量
 python3 main.py
 ```
 
-也可以用 Docker：
+#### 服务器连不上 Telegram（国内机器等）：填代理
 
-```bash
-docker build -t tgapi-guardian .
-docker run -d --name tgapi-guardian -p 8000:8000 \
-  --env-file .env -v tg-guardian-sessions:/app/sessions \
-  tgapi-guardian
+在 `.env` 里加一行，所有出站连接（账号 MTProto + 机器人 Bot API）都会走这个代理：
+
+```ini
+TG_PROXY=socks5://用户名:密码@代理主机:端口
+# 或
+TG_PROXY=http://用户名:密码@代理主机:端口
 ```
 
-启动后打开 `http://你的服务器:8000/admin`，用 `TGAPI_ADMIN_PASSWORD` 登录面板。第一次启动没有会话文件，它会在终端里问你要手机号和验证码（Telegram 发来的登录验证码），照着输就行。登录成功后会生成会话文件（`sessions/` 里），以后启动就不用再登录了。
+`https://` 开头按 HTTP CONNECT 处理；不填 = 直连。格式写错启动时会直接报错并告诉你正确格式，不会静默直连；启动日志会打印 `Telegram 出站连接：socks5://主机:端口`（不打印用户名密码），看这一行确认代理生效。
+
+第一次启动没有会话文件，它会在终端里问你要手机号和验证码（Telegram 发来的登录验证码），照着输就行。登录成功后会生成会话文件（`sessions/` 里），以后启动就不用再登录了。
 
 ### 5. 添加账号
 
@@ -147,10 +169,10 @@ docker run -d --name tgapi-guardian -p 8000:8000 \
 想在机器人里用 Mini App 打开完整面板：
 
 1. 在 @BotFather 里对你的机器人发 `/newapp`，按提示填好（Web App URL 填 `https://你的域名/app`）。
-2. 把 `MINIAPP_ORIGIN` 设成你的面板地址（例如 `https://你的域名`），`GUARD_BOT_POLLING=1`。
+2. 把 `MINIAPP_ORIGIN` 设成 `https://你的域名`（compose 里 Caddy 的域名），`GUARD_BOT_POLLING=1`。
 3. 机器人主菜单会出现「📱 打开面板」按钮，点开就是完整面板。
 
-Mini App 要求 HTTPS。给别人开面板权限在「仪表盘」的授权管理区按 TGID 添加，并选可见范围（仅本人添加的账号 / 全部账号）。
+Mini App 要求 HTTPS 网址；面板和机器人本身不需要域名，不用 Mini App 时 `MINIAPP_ORIGIN` 留空。给别人开面板权限在「仪表盘」的授权管理区按 TGID 添加，并选可见范围（仅本人添加的账号 / 全部账号）。
 
 ## 环境变量表
 
@@ -162,7 +184,9 @@ Mini App 要求 HTTPS。给别人开面板权限在「仪表盘」的授权管�
 | `API_ID` | 第 3 步得到的 Telegram API ID | 必填 |
 | `API_HASH` | 第 3 步得到的 Telegram API Hash | 必填 |
 | `PHONE` | 主账号手机号，带国家码，如 `+8613800138000` | 必填 |
-| `MINIAPP_ORIGIN` | 面板对外地址，如 `https://你的域名`（Mini App 用） | 可选 |
+| `MINIAPP_ORIGIN` | Mini App 的 HTTPS 地址，即 `https://你的域名`（compose/Caddy 的域名）；不用 Mini App 留空 | 可选 |
+| `DOMAIN` | compose 里 Caddy 的域名（自动 HTTPS）；无域名端口直连时不用 | 可选 |
+| `TG_PROXY` | `socks5://[用户:密码@]主机:端口` 或 `http://...`；服务器连不上 Telegram 时填，留空直连 | 可选 |
 | `GUARD_BOT_POLLING` | `1` = 机器人用长轮询（默认关；开守护要设 1） | 可选 |
 | `GUARD_BOT_TAKEOVER` | `1` = 启动时删掉旧的 webhook（只删一次） | 可选 |
 | `PORT` | 面板监听端口，默认 `8000` | 可选 |
@@ -214,7 +238,7 @@ node tools/migrate_d1_to_local.mjs verify --account <你的 Cloudflare 账号 ID
 ## 测试
 
 ```bash
-python3 tests/test_merged.py            # 面板 + 守护回归（655 项）
+python3 tests/test_merged.py            # 面板 + 守护回归（681 项）
 python3 -m unittest discover -s tests -p "test_bot.py"            # 机器人前端（73 项）
 python3 -m unittest discover -s tests -p "test_guardian_state.py" # 本地状态存储（28 项）
 node tools/migrate_d1_to_local.mjs --selftest   # 迁移工具自检

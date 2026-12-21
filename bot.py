@@ -96,6 +96,8 @@ import re
 import time
 import urllib.error
 import urllib.request
+
+import tg_proxy
 from datetime import datetime, timezone
 
 try:
@@ -617,7 +619,7 @@ class BotApi:
                                          headers={"Content-Type": "application/json"})
             http_timeout = 65 if method == "getUpdates" else self.timeout
             try:
-                with urllib.request.urlopen(req, timeout=http_timeout) as resp:
+                with tg_proxy.urlopen(req, timeout=http_timeout) as resp:
                     return json.loads(resp.read().decode("utf-8"))
             except urllib.error.HTTPError as e:
                 try:
@@ -644,7 +646,7 @@ class BotApi:
                 f"{_API_BASE}{self.token}/{method}", data=body, method="POST",
                 headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
             try:
-                with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                with tg_proxy.urlopen(req, timeout=self.timeout) as resp:
                     return json.loads(resp.read().decode("utf-8"))
             except urllib.error.HTTPError as e:
                 try:

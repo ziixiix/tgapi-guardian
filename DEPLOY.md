@@ -1,0 +1,92 @@
+# 部署教程（自有服务器，照着填就能跑）
+
+> ## 先说清域名这件事（群里问得最多）
+>
+> **面板 + 机器人本身不需要域名。** 只有 **Mini App**（在 Telegram
+> 机器人里打开面板）需要一个 **HTTPS 网址**。自有服务器部署时，
+> 用本仓库的 `docker-compose.yml`，在 `.env` 里填
+> `DOMAIN=你的域名`，Caddy 会自动申请证书、自动反代，
+> **不用手写反向代理配置**；`MINIAPP_ORIGIN` 填
+> `https://你的域名` 即可。**不用 Mini App 的话
+> `MINIAPP_ORIGIN` 留空**，浏览器开面板 + 机器人指令照常用，
+> 完全不需要域名。
+
+## 准备
+
+1. **创建机器人**：Telegram 里找 @BotFather → `/newbot`，拿到
+   `BOT_TOKEN`。
+2. **你的数字 ID**：找 @userinfobot 发任意消息，拿到 `OWNER_ID`。
+3. 想好一个**面板管理员密码**（`TGAPI_ADMIN_PASSWORD`）。
+4. 一台装了 Docker 的服务器；要用 Mini App 的话再准备一个域名，
+   DNS 解析到这台服务器，80/443 端口放行。
+
+## 部署：docker compose + Caddy 自动 HTTPS
+
+```bash
+git clone <本仓库地址> && cd tgapi-guardian
+cp .env.example .env
+# 编辑 .env：填 TGAPI_ADMIN_PASSWORD / BOT_TOKEN / OWNER_ID，
+# DOMAIN=你的域名，MINIAPP_ORIGIN=https://你的域名
+docker compose up -d
+```
+
+打开 `https://你的域名/admin`，用管理员密码登录、添加账号。
+机器人里给你的机器人发 `/start`。证书申请、续期、反向代理全由
+Caddy 自动完成，你不用写任何反代配置。
+
+Mini App（可选）：BotFather → 你的机器人 → Bot Settings →
+Menu Button / Mini App，网址填 `https://你的域名/app`。
+
+### 没有域名：端口直连
+
+删掉 `docker-compose.yml` 里的 caddy 服务，把 app 的 `expose`
+换成 `ports: ["8000:8000"]`，用 `http://服务器IP:8000/admin`
+打开面板。面板和机器人功能都正常，只是 Mini App 用不了
+（Mini App 需要 HTTPS 网址，见文首说明）；`MINIAPP_ORIGIN`
+留空即可。
+
+### 服务器连不上 Telegram（国内机器等）：填代理
+
+在 `.env` 里加一行，所有出站连接（账号 MTProto + 机器人
+Bot API）都会走这个代理：
+
+```ini
+TG_PROXY=socks5://用户名:密码@代理主机:端口
+# 或
+TG_PROXY=http://用户名:密码@代理主机:端口
+```
+
+- `https://` 开头按 HTTP CONNECT 处理；不填 = 直连。
+- 格式写错启动时会直接报错并告诉你正确格式，不会静默直连。
+- 启动日志会打印 `Telegram 出站连接：socks5://主机:端口`
+  （不打印用户名密码），确认代理生效看这一行；
+  `docker compose logs app` 查看。
+
+## 环境变量表
+
+| 变量 | 必填 | 说明 |
+|---|---|---|
+| `TGAPI_ADMIN_PASSWORD` | ★ | 面板管理员密码；不设拒绝启动 |
+| `BOT_TOKEN` | ★ | BotFather 给的机器人 token |
+| `OWNER_ID` | ★ | 你的 Telegram 数字 ID |
+| `DOMAIN` | | compose 里 Caddy 的域名（自动 HTTPS）；无域名端口直连时不用 |
+| `MINIAPP_ORIGIN` | | Mini App 的 HTTPS 地址，即 `https://你的域名`（compose/Caddy 的域名）；不用 Mini App 留空 |
+| `TG_PROXY` | | `socks5://[用户:密码@]主机:端口` 或 `http://...`；连不上 Telegram 时填，留空直连 |
+| `API_ID` / `API_HASH` | | my.telegram.org 申请的凭证；不填用内置桌面端凭证 |
+| `PORT` | | 容器内监听端口，默认 8000，一般不用改 |
+
+## 常见问题
+
+- **连不上 Telegram / 机器人没反应**：服务器到 Telegram 的网络
+  不通。换能直连的服务器，或按上文填 `TG_PROXY`。
+- **Mini App 打不开**：Mini App 必须是 HTTPS。检查
+  `MINIAPP_ORIGIN` 是否为 `https://你的域名`、BotFather 里
+  注册的网址是否与它一致、域名 DNS 是否已解析到服务器。
+  面板和机器人本身不需要域名，见文首说明。
+- **重启后账号全没了**：会话没持久化。compose 已默认挂
+  `./sessions` 到容器 `/app/sessions`，别删这个卷/目录，
+  迁移服务器时把 `sessions/` 整个带走。
+- **启动直接退出、报密码相关错误**：`TGAPI_ADMIN_PASSWORD`
+  没设或为空，填上再启动。
+- **启动报 TG_PROXY 格式错误**：按报错里的格式改，
+  `socks5://[用户名:密码@]主机:端口`，注意带端口号。
