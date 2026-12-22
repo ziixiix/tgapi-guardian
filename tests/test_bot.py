@@ -926,7 +926,7 @@ class MiniAppTestCase(unittest.IsolatedAsyncioTestCase):
         sess = await self._auth_session(b)
         status, body = await b.handle_miniapp_api(
             "/api/start", {"phone": A, "name": ""}, {"X-Session": sess})
-        self.assertEqual(body["error"], "already_registered")
+        self.assertTrue(body["ok"])  # 已添加也放行重新登录
         for bad in ("26665abc000", "+44 12", "0044-ABC-900123", "123"):
             status, body = await b.handle_miniapp_api(
                 "/api/start", {"phone": bad, "name": ""}, {"X-Session": sess})
@@ -972,7 +972,7 @@ class MiniAppTestCase(unittest.IsolatedAsyncioTestCase):
         self.assertIn("秒后再试", body["detail"])
         # hourly cap: 5 sends in the last hour, all >60 s old
         now_ms = int(time.time() * 1000)
-        state.set_json("miniapp_rl:8613800138111", [now_ms - 61000 * i for i in range(1, 6)])
+        state.set_json("miniapp_rl:8613800138111", [now_ms - 30000 * i for i in range(1, 11)])
         status, body = await b.handle_miniapp_api("/api/send_code", {}, {"X-Session": phone_sess})
         self.assertEqual(body["error"], "rate_limited")
         self.assertIn("一小时内发送次数已达上限", body["detail"])

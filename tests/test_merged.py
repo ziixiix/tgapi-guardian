@@ -1267,6 +1267,58 @@ async def test_onboard_handoff():
 asyncio.run(test_onboard_handoff())
 
 # --------------------------------------- snapshot
+# --------------------------------------- onboard API credentials
+def test_onboard_credentials():
+    import main as PANEL
+    panel_tmp = tempfile.mkdtemp(prefix="merged-creds-test-")
+    real_sessions = PANEL.SESSIONS_DIR
+    real_settings = PANEL.SETTINGS_PATH
+    PANEL.SESSIONS_DIR = panel_tmp
+    PANEL.SETTINGS_PATH = os.path.join(panel_tmp, "settings.json")
+    saved_env = {k: os.environ.get(k) for k in ("API_ID", "API_HASH")}
+    try:
+        # No meta, no saved custom, no env -> built-in default.
+        os.environ.pop("API_ID", None)
+        os.environ.pop("API_HASH", None)
+        check("creds: new account falls back to default API",
+              PANEL.guardian_credentials_provider("447700903700")
+              == (PANEL.DEFAULT_API_ID, PANEL.DEFAULT_API_HASH))
+        # Env credentials beat the default.
+        os.environ["API_ID"] = "1234567"
+        os.environ["API_HASH"] = "envhash"
+        check("creds: env API beats default for new account",
+              PANEL.guardian_credentials_provider("447700903700")
+              == (1234567, "envhash"))
+        # Saved custom panel credentials beat env (owner configured them
+        # in the panel add-account form; bot onboarding must use them so
+        # the login shows the owner's API app, not Telegram Desktop).
+        PANEL.remember_credentials("custom", "7654321", "customhash")
+        check("creds: saved custom API beats env for new account",
+              PANEL.guardian_credentials_provider("447700903700")
+              == (7654321, "customhash"))
+        # Existing account meta still wins over saved custom.
+        PANEL.save_meta("acct-creds-1", {"phone": "447700903701",
+                                         "api_id": 111, "api_hash": "metahash"})
+        open(os.path.join(panel_tmp, "acct-creds-1.session"), "wb").close()
+        check("creds: account meta beats saved custom",
+              PANEL.guardian_credentials_provider("447700903701")
+              == (111, "metahash"))
+    finally:
+        for k, v in saved_env.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+        PANEL.SESSIONS_DIR = real_sessions
+        PANEL.SETTINGS_PATH = real_settings
+        shutil.rmtree(panel_tmp, ignore_errors=True)
+
+
+test_onboard_credentials()
+
+# --------------------------------------- snapshot
+test_onboard_credentials()
+
 def test_snapshot():
     P = "447700903600"
     acct = G.Acct(P)
@@ -1828,7 +1880,7 @@ def test_guard_list_detail():
         check("list: no per-account sections",
               "待处理新设备" not in html and "AAA" not in html and "BBB" not in html)
         check("list: add-protection present, push section removed (amendment 7)",
-              "添加保护" in html and "推送通知" not in html
+              "添加保护" not in html and "推送通知" not in html
               and "push-enable-btn" not in html and "push-disable-btn" not in html
               and "push-status" not in html)
         check("list: header switch owns push now (amendment 7)",
@@ -1836,7 +1888,7 @@ def test_guard_list_detail():
               and "togglePushSwitch(this)" in PANEL.ADMIN_TEMPLATE
               and "pushButtons(sub)" in PANEL.PUSH_SCRIPT
               and "togglePushSwitch" in PANEL.PUSH_SCRIPT)
-        check("list: all guarded -> 已全部受保护", "已全部受保护" in html)
+        check("list: all guarded -> 添加保护框隐藏", "添加保护" not in html)
         html_unknown = PANEL.guard_page_html(account="9999999999999")
         check("list: unknown account falls back to the list",
               "主账号" not in html_unknown and "+44-7700903700" in html_unknown and "待处理新设备" not in html_unknown)
@@ -2460,7 +2512,7 @@ def test_miniapp_panel():
         check("panel script: Mini App hides the push notification switch",
               "function tgHidePush" in PANEL.TG_MINIAPP_SCRIPT
               and "tgHidePush()" in PANEL.TG_MINIAPP_SCRIPT
-              and '".push-switch,.push-label"' in PANEL.TG_MINIAPP_SCRIPT)
+              and '".push-switch,.push-label,.sidebar-bottom"' in PANEL.TG_MINIAPP_SCRIPT)
         check("code page: account code view has an in-page back button to the dashboard",
               "\u2190 \u8fd4\u56de\u4eea\u8868\u76d8" in PANEL.GETCODE_TEMPLATE
               and 'href="/admin"' in PANEL.GETCODE_TEMPLATE
@@ -2900,7 +2952,7 @@ def test_guard_detail_pending_live_and_scroll():
               'tgUp' not in _nav
               and 'parentOf' not in _nav
               and 'back_forward' not in _nav
-              and 'touchstart' not in _nav
+              and _nav.count('touchstart') == 1 and 'activeElement.blur' in _nav
               and 'tgDummy' not in _nav
               and 'armDummy' not in _nav
               and 'history.pushState' not in _nav
@@ -3047,8 +3099,8 @@ def test_cf_saving_throttles_removed():
     GetAuthorizations read every minute is far below Telegram limits)."""
     check("cf: heartbeat is every 5 min, not hourly",
           G.HEARTBEAT_INTERVAL == 300, G.HEARTBEAT_INTERVAL)
-    check("cf: main loop idle poll is 30 s, not 120 s",
-          G.POLL_INTERVAL == 30, G.POLL_INTERVAL)
+    check("cf: main loop idle poll is 5 s for fast button response",
+          G.POLL_INTERVAL == 5, G.POLL_INTERVAL)
     check("cf: session check is 1 min now (user asked to change it too)",
           G.CHECK_INTERVAL == 60, G.CHECK_INTERVAL)
 

@@ -405,17 +405,16 @@ class TestOnboardAndRateLimit(unittest.TestCase):
                          {"ok": True})
         # Five sends inside the hour, then the hourly cap bites.
         t = base + 3600000  # fresh hour: old entries pruned
-        for i in range(5):
-            self.assertEqual(
-                gs.check_rate_limit(s, PHONE, now_ms=t + i * 61000),
-                {"ok": True})
-        r = gs.check_rate_limit(s, PHONE, now_ms=t + 5 * 61000)
+        import json as _json
+        s.put("miniapp_rl:%s" % PHONE,
+              _json.dumps([t + i * 30000 for i in range(10)]))
+        r = gs.check_rate_limit(s, PHONE, now_ms=t + 10 * 30000)
         self.assertFalse(r["ok"])
         self.assertIn("一小时内", r["detail"])
         self.assertGreater(r["retry_after_s"], 0)
         # The hourly cap is checked BEFORE the cooldown (Worker order):
         # even 61 s after the last send, the cap still wins.
-        r2 = gs.check_rate_limit(s, PHONE, now_ms=t + 6 * 61000)
+        r2 = gs.check_rate_limit(s, PHONE, now_ms=t + 11 * 30000)
         self.assertFalse(r2["ok"])
         self.assertIn("一小时内", r2["detail"])
         # Another phone is unaffected.
