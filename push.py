@@ -1,6 +1,6 @@
 """push.py — Web Push 推送：面板 PWA 的手机通知（VAPID）
 
-Web Push (VAPID) for the tgapi panel PWA (v0.7.0).
+Web Push (VAPID) for the tgapi panel PWA (v0.7.1).
 
 The panel is a PWA, so it can send phone push notifications like the
 Telegram bot does — new login codes, new devices, Flood triggers.
