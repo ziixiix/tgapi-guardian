@@ -107,7 +107,6 @@ Telegram 登录分两步：先请求验证码（发到你的 Telegram 应用内�
 | `tests/test_merged.py` | 面板与守护合并版测试 |
 | `tests/test_bot.py` | 机器人前端测试 |
 | `tests/test_guardian_state.py` | 本地状态存储测试 |
-| `tools/migrate_d1_to_local.mjs` | 迁移工具：把旧版 Worker 的 D1 数据迁到本地状态 |
 
 ## 快速开始
 
@@ -293,7 +292,6 @@ Mini App 要求 HTTPS 网址；面板和机器人本身不需要域名，不用 
 python3 tests/test_merged.py            # 面板 + 守护回归（696 项）
 python3 -m unittest discover -s tests -p "test_bot.py"            # 机器人前端（73 项）
 python3 -m unittest discover -s tests -p "test_guardian_state.py" # 本地状态存储（28 项）
-node tools/migrate_d1_to_local.mjs --selftest   # 迁移工具自检
 ```
 
 测试不联网、不碰真实账号：telethon / segno / pywebpush 都被桩模块代替。
