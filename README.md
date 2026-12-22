@@ -6,8 +6,6 @@
 
 这是面板版（v0.7.1）
 
-只有守护功能、不带面板的轻量化旧版（Cloudflare Worker + 独立监控）在  https://github.com/ziixiix/tg-guardian
-
 ## 它能做什么
 
 ### 接码面板（浏览器打开，支持装到手机主屏幕当 App 用）
@@ -265,16 +263,6 @@ Mini App 要求 HTTPS 网址；面板和机器人本身不需要域名，不用 
 | `GUARDIAN_STATE_PATH` | 守护状态文件路径，默认 `sessions/guardian_state.json` | 可选 |
 | `VAPID_PRIVATE_KEY` | Web Push 的 VAPID 私钥（base64url）；不填则首次启动自动生成并存在 `sessions/vapid.json` | 可选 |
 
-## 从旧版 Worker 迁移
-
-如果你之前用的是旧版（Cloudflare Worker + 独立监控，仓库  https://github.com/ziixiix/tg-guardian ），可以用自带的迁移工具把 D1 里的守护状态搬到本地：
-
-```bash
-node tools/migrate_d1_to_local.mjs copy --account <你的 Cloudflare 账号 ID> --database <你的 D1 数据库 UUID> --out sessions/guardian_state.json
-node tools/migrate_d1_to_local.mjs verify --account <你的 Cloudflare 账号 ID> --database <你的 D1 数据库 UUID> --out sessions/guardian_state.json
-```
-
-工具只输出每条记录的哈希，不输出值和键名；以 `:session_string` 结尾的键默认跳过（面板守护用自己的会话文件，不需要旧的会话字符串）。自检：`node tools/migrate_d1_to_local.mjs --selftest`。
 
 ## 脱敏说明
 
