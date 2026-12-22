@@ -443,6 +443,7 @@ class GuardianBackend:
             return {"next": lst, "result": True}
 
         try:
+            gs.clear_removed(self.state, phone)  # 重新添加清掉删除墓碑
             res = gs.mutate_accounts(self.state, _upsert)
         except Exception as exc:  # noqa: BLE001
             log.warning("register_account failed: %s", exc)
@@ -622,6 +623,8 @@ class GuardianBackend:
                 return {"result": {"applied": False}}
             if not self._onboard_report_applies(target, state, report_seq):
                 return {"result": {"applied": False}}
+            if state == "code_sent" and target.get("state") == "code_sent":
+                return {"result": {"applied": False}}  # 同状态重复上报不重复通知
             if state in _ONBOARD_TERMINAL:
                 kept = [o for o in lst
                         if not (isinstance(o, dict)
@@ -659,6 +662,10 @@ class GuardianBackend:
             except Exception as exc:  # noqa: BLE001
                 log.warning("report_onboard tombstone failed: %s", exc)
             if state == "done":
+                try:
+                    gs.clear_removed(self.state, phone)  # 添加成功清墓碑，防 cleanup 删新会话
+                except Exception:  # noqa: BLE001
+                    pass
                 def _add(lst):
                     if any(a.get("phone") == phone for a in lst):
                         return {"result": {}}
@@ -712,7 +719,7 @@ class GuardianBackend:
         def _apply(events):
             existing = next((c for c in events
                              if str(c.get("id")) == str(event_id)), None)
-            if existing is not None and existing.get("status") == "pending":
+            if existing is not None:  # 已处理过的验证码不再重复弹（重启重扫）
                 holder["already"] = True
                 return {"result": {"already": True}}
             nxt = [c for c in events if str(c.get("id")) != str(event_id)]

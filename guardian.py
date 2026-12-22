@@ -220,6 +220,7 @@ logging.basicConfig(
 )
 log = logging.getLogger("tg-guardian-mtproto")
 
+
 VERSION = "v0.7.0"
 
 def norm_phone(p) -> str:
@@ -298,13 +299,13 @@ async def _panel_client(phone):
         log.warning("[%s] Panel client lookup failed: %s", phone, exc)
         return None
 CHECK_INTERVAL = int(os.environ.get("CHECK_INTERVAL", "60") or 60)
-POLL_INTERVAL = int(os.environ.get("POLL_INTERVAL", "30") or 30)
+POLL_INTERVAL = int(os.environ.get("POLL_INTERVAL", "5") or 5)
 # While an add-account flow is in flight the main loop polls at this
 # cadence instead of POLL_INTERVAL (v0.5.32), so a code / password the
 # owner submits is picked up within seconds even when its wake-up was
 # missed or the first /pending read was stale. Scoped to fresh records
 # (ONBOARD_FAST_WINDOW) so an abandoned flow cannot burn quota all day.
-ONBOARD_POLL_INTERVAL = int(os.environ.get("ONBOARD_POLL_INTERVAL", "5") or 5)
+ONBOARD_POLL_INTERVAL = int(os.environ.get("ONBOARD_POLL_INTERVAL", "2") or 2)
 ONBOARD_FAST_WINDOW = 15 * 60  # seconds after record creation
 # The onboard_submit wake-up directive re-reads /pending this many
 # times (a short delay between reads) until the named record shows
@@ -408,6 +409,7 @@ class Acct:
         # requested for (v0.5.28), so the poll path never sends a
         # second code for the same record.
         self.onboard_code_record = None
+        self.onboard_last_send_at = 0.0  # 同一账号 60 秒内不重复发验证码
         # Submissions already attempted (v0.5.33): (record key,
         # submit_seq, secret) markers. GET /pending no longer
         # strips secrets on hand-out, so the same code / password
@@ -769,6 +771,9 @@ async def execute_directive(kind: str, phone: str, ident: str, data: dict | None
             if acct.onboard_code_record == ident and acct.onboard_code_hash:
                 log.info("[%s] SMS code already requested for this record, skipping.", phone)
                 return True
+            if time.time() - getattr(acct, "onboard_last_send_at", 0) < 60:
+                log.info("[%s] SMS code sent <60s ago, skipping duplicate send.", phone)
+                return True
             try:
                 await _ensure_onboard_client(acct)
                 if await acct.client.is_user_authorized():
@@ -776,6 +781,7 @@ async def execute_directive(kind: str, phone: str, ident: str, data: dict | None
                     return True
                 sent = await acct.client.send_code_request(phone)
                 acct.onboard_code_hash = sent.phone_code_hash
+                acct.onboard_last_send_at = time.time()
                 acct.onboard_code_record = ident
             except FloodWaitError as exc:
                 log.warning("[%s] Onboard: flood wait %s s on code request.", phone, exc.seconds)
@@ -2508,9 +2514,12 @@ async def _ensure_onboard_client(acct: Acct) -> None:
     handed to the panel. A dead unauthorized client is dropped (and
     its temp file deleted) and a fresh temp client created. A client
     already in the middle of onboarding is kept as is."""
-    if acct.client is not None and not acct.authorized and acct.onboard_client is None:
+    if acct.client is not None and acct.onboard_client is None:
+        # 已守护账号重新添加：acct.client 是旧面板客户端（可能死密钥），必须丢弃走临时会话
+        acct.authorized = False
         await _drop_onboard_client(acct)
     if acct.client is None:
+        _remove_tmp_session(acct.session_name)  # 清掉旧临时会话，防死密钥 AuthKeyUnregistered
         _api_id, _api_hash = _creds(acct.phone)
         client = TelegramClient(acct.session_name, _api_id, _api_hash,
                        proxy=tg_proxy.telethon_proxy())
@@ -2587,10 +2596,12 @@ async def process_onboard(data: dict) -> None:
             _ensure_qr_task(acct, item)
             continue
         try:
-            if state == "pending_send":
+            if state == "pending_send" or (state == "code_sent" and not acct.onboard_code_hash):  # 重启后哈希丢失自动重发
                 record_key = _onboard_record_key(item)
                 if record_key and acct.onboard_code_record == record_key and acct.onboard_code_hash:
                     continue  # wake-up directive already sent the code for this record
+                if time.time() - getattr(acct, "onboard_last_send_at", 0) < 60:
+                    continue  # 60 秒内已发过，不重复发（防连发作废验证码）
                 await _ensure_onboard_client(acct)
                 if await acct.client.is_user_authorized():
                     await _finish_onboard(acct)
@@ -2598,6 +2609,7 @@ async def process_onboard(data: dict) -> None:
                 try:
                     sent = await acct.client.send_code_request(phone)
                     acct.onboard_code_hash = sent.phone_code_hash
+                    acct.onboard_last_send_at = time.time()
                     acct.onboard_code_record = record_key
                 except FloodWaitError as exc:
                     log.warning("[%s] Onboard: flood wait %s s on code request.", phone, exc.seconds)
@@ -2624,6 +2636,7 @@ async def process_onboard(data: dict) -> None:
                         await _ensure_onboard_client(acct)
                         sent = await acct.client.send_code_request(phone)
                         acct.onboard_code_hash = sent.phone_code_hash
+                        acct.onboard_last_send_at = time.time()
                         acct.onboard_code_record = _onboard_record_key(item)
                     except FloodWaitError as exc:
                         report_onboard(phone, "flood", f"Telegram 限流 {exc.seconds} 秒")
@@ -2668,6 +2681,7 @@ async def process_onboard(data: dict) -> None:
                     try:
                         sent = await acct.client.send_code_request(phone)
                         acct.onboard_code_hash = sent.phone_code_hash
+                        acct.onboard_last_send_at = time.time()
                         acct.onboard_code_record = _onboard_record_key(item)
                     except FloodWaitError as exc:
                         report_onboard(phone, "flood", f"Telegram 限流 {exc.seconds} 秒")
@@ -2822,7 +2836,7 @@ async def cleanup_accounts(data: dict) -> None:
         acct = ACCOUNTS[phone]
         if getattr(acct, "qr_task", None) is not None and not acct.qr_task.done():
             continue  # QR task owns this client; process_onboard stops it
-        if phone in removed and len(ACCOUNTS) > 1:
+        if phone in removed and phone not in onboard_phones and len(ACCOUNTS) > 1:
             log.info("[%s] Account removed by owner, dropping guardian state and removing the panel account.", phone)
             ACCOUNTS.pop(phone, None)
             if REMOVE_PANEL_ACCOUNT is not None:

@@ -657,7 +657,7 @@ __BODY__
 <script>(function(){try{if(sessionStorage.getItem("tgMini")!=="1")return}catch(e){return}function ap(){var tg=window.Telegram&&Telegram.WebApp;var top=0;if(tg){try{if(tg.contentSafeAreaInset&&tg.contentSafeAreaInset.top)top=Math.max(top,tg.contentSafeAreaInset.top);}catch(e){}try{if(tg.safeAreaInset&&tg.safeAreaInset.top)top=Math.max(top,tg.safeAreaInset.top);}catch(e){}}if(top<120)top=120;document.body.style.paddingTop=top+"px";}function init(){var tg=window.Telegram&&Telegram.WebApp;if(!tg)return;ap();try{tg.onEvent("viewportChanged",ap);}catch(e){}}var s=document.createElement("script");s.src="https://telegram.org/js/telegram-web-app.js";s.onload=init;document.head.appendChild(s);})();</script></body>
 </html>
 """)
-ADMIN_TEMPLATE = """<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="TG接码"><meta name="theme-color" content="#0b0d12"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3"><link rel="manifest" href="/manifest.webmanifest?v=3"><title>__TITLE__ · TGAPI</title><style>__STYLE__</style>__NAV_BACK__</head><body class="admin"><div class="dashboard"><aside class="sidebar"><div class="brand">TGAPI<small>会话管理面板</small><label class="switch push-switch" title="推送通知"><input type="checkbox" id="push-switch" aria-label="推送通知" onchange="togglePushSwitch(this)"><span class="slider"></span></label><span class="push-label">通知</span></div><div class="nav-label">管理</div><nav class="nav"><a class="nav-item __DASH_ACTIVE__" href="/admin">仪表盘</a><a class="nav-item __ACCOUNTS_ACTIVE__" href="/admin/accounts">账号</a><a class="nav-item __ADD_ACTIVE__" href="/admin/add_account">添加账号</a><a class="nav-item __DOWNLOAD_ACTIVE__" href="/admin/session_download_page">会话下载</a><a class="nav-item __PHONE_ACTIVE__" href="/admin/phone_edit">手机号</a><a class="nav-item __TWOFa_ACTIVE__" href="/admin/twofa_edit">2FA</a><a class="nav-item __TAGS_ACTIVE__" href="/admin/tags">标签</a><a class="nav-item __GUARD_ACTIVE__" href="/admin/guard">反登录</a></nav><div class="sidebar-bottom"><a class="nav-item" href="/admin/logout">退出登录</a></div></aside><main class="main">__CONTENT__</main></div>__SCRIPT__</body></html>"""
+ADMIN_TEMPLATE = """<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="TG接码"><meta name="theme-color" content="#0b0d12"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3"><link rel="icon" type="image/png" href="/icon-192.png?v=3"><link rel="manifest" href="/manifest.webmanifest?v=3"><title>__TITLE__ · TGAPI</title><style>__STYLE__</style>__NAV_BACK__</head><body class="admin"><div class="dashboard"><aside class="sidebar"><div class="brand">TGAPI<button type="button" id="nav-toggle" aria-label="展开或收起菜单" style="border:0;background:transparent;box-shadow:none;padding:8px 6px;margin:0;cursor:pointer;color:var(--text);font-size:14px;line-height:1;vertical-align:middle;line-height:0"><svg id="nav-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transition:transform .15s"><polyline points="6 9 12 15 18 9"></polyline></svg></button><small>会话管理面板</small><label class="switch push-switch" title="推送通知"><input type="checkbox" id="push-switch" aria-label="推送通知" onchange="togglePushSwitch(this)"><span class="slider"></span></label><span class="push-label">通知</span></div><div class="nav-label">管理</div><nav class="nav"><a class="nav-item __DASH_ACTIVE__" href="/admin">仪表盘</a><a class="nav-item __ACCOUNTS_ACTIVE__" href="/admin/accounts">账号</a><a class="nav-item __ADD_ACTIVE__" href="/admin/add_account">添加账号</a><a class="nav-item __DOWNLOAD_ACTIVE__" href="/admin/session_download_page">会话下载</a><a class="nav-item __PHONE_ACTIVE__" href="/admin/phone_edit">手机号</a><a class="nav-item __TWOFa_ACTIVE__" href="/admin/twofa_edit">2FA</a><a class="nav-item __TAGS_ACTIVE__" href="/admin/tags">标签</a><a class="nav-item __GUARD_ACTIVE__" href="/admin/guard">反登录</a></nav><div class="sidebar-bottom"><a class="nav-item" href="/admin/logout">退出登录</a></div></aside><main class="main">__CONTENT__</main></div>__SCRIPT__<script>(function(){function ap(c){var n=document.querySelector("nav.nav"),b=document.querySelector(".sidebar-bottom"),t=document.getElementById("nav-toggle");if(n)n.style.display=c?"none":"";if(b){var mini=false;try{mini=sessionStorage.getItem("tgMini")==="1"}catch(e){}b.style.display=(c||mini)?"none":"";}var ch=document.getElementById("nav-chev");if(ch)ch.style.transform=c?"":"rotate(180deg)";}var c=false;try{c=localStorage.getItem("tgNavCollapsed")==="1"}catch(e){}ap(c);var t=document.getElementById("nav-toggle");if(t)t.addEventListener("click",function(){c=!c;try{localStorage.setItem("tgNavCollapsed",c?"1":"0")}catch(e){}ap(c);});})();</script></body></html>"""
 LOGIN_PANEL = """<section class="panel form-panel"><div class="panel-head"><div><div class="panel-title">账号登录</div><div class="panel-desc">选择 API 平台，输入手机号，然后验证 Telegram 登录验证码。</div></div></div><form method="post" action="/admin/send_code"><div class="row"><div><div class="label">手机号</div><input type="text" name="phone" required></div><div><div class="label">API 平台</div><select class="platform-select" name="platform" onchange="updatePlatformInfo(this)">__PLATFORM_OPTIONS__</select><div class="small platform-info"></div></div></div><div class="row custom-api-fields"><div><div class="label">API_ID</div><input type="text" name="api_id" value="__API_ID_VALUE__" placeholder="自定义 API_ID"></div><div><div class="label">API_HASH</div><input type="text" name="api_hash" value="__API_HASH_VALUE__" placeholder="Custom API_HASH"></div></div><div class="row"><div><div class="label">设备信息</div><select name="device_pool">__DEVICE_POOL_OPTIONS__</select></div><div><div class="label">标签</div><input type="text" name="tag" placeholder="可选"></div></div><div class="actions"><button class="primary" type="submit">发送验证码</button></div></form></section>"""
 IMPORT_PANEL = """<section class="panel form-panel"><div class="panel-head"><div><div class="panel-title">导入会话</div><div class="panel-desc">上传 ZIP 压缩包。每个以手机号命名的文件夹中必须包含一个 .session 文件和一个包含有效 API 凭据与设备信息的 .json 文件。</div></div></div><form method="post" action="/admin/import_session" enctype="multipart/form-data"><div class="label">ZIP 压缩包</div><input type="file" name="session_file" accept=".zip" required><div class="label">标签</div><input type="text" name="tag" placeholder="可选"><div class="actions"><button class="primary" type="submit">上传并导入</button></div></form></section>"""
 ADD_ACCOUNT_CONTENT = """<div class="topbar"><div><h1>添加账号</h1><div class="subtitle">创建本地 Telethon 会话，或导入已有的会话文件夹压缩包。</div></div><div class="live"><span class="dot"></span> 服务器在线</div></div><div class="admin-grid">__LOGIN_PANEL____IMPORT_PANEL__</div>"""
@@ -2302,6 +2302,7 @@ return r.text().then(function(h){busy=false;document.open();document.write(h);do
 .catch(function(){busy=false;alert("Network error");});
 return true;}
 window.addEventListener("submit",function(e){if(!e.defaultPrevented&&send(e.target,e.submitter))e.preventDefault();});
+["touchstart","mousedown"].forEach(function(ev){document.addEventListener(ev,function(e){if(!e.target.closest("input,select,textarea,button,a,label")){if(document.activeElement)document.activeElement.blur();}},{passive:true});});
 window.submitAdminForm=function(f){if(!send(f,null))f.submit();};   // 代替 form.submit()
 })();
 </script>"""
@@ -2323,7 +2324,7 @@ function tgUpdateBack(){var tg=window.Telegram&&Telegram.WebApp;if(!tg||!tg.Back
 function tgNav(u){window.__tgMiniGen=(window.__tgMiniGen||0)+1;fetch(u,{credentials:"same-origin",cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("http "+r.status);return r.text();}).then(function(html){var doc=new DOMParser().parseFromString(html,"text/html");var nm=doc.querySelector("main.main"),cm=document.querySelector("main.main");if(!nm||!cm){location.assign(u);return;}cm.innerHTML=nm.innerHTML;var nn=doc.querySelector("nav.nav"),cn=document.querySelector("nav.nav");if(nn&&cn)cn.innerHTML=nn.innerHTML;document.title=doc.title;try{history.replaceState({},"",u);}catch(e){}var sc=nm.querySelectorAll("script");for(var i=0;i<sc.length;i++){var ns=document.createElement("script");ns.textContent=sc[i].textContent;document.body.appendChild(ns);ns.remove();}tgUpdateBack();tgHidePush();window.scrollTo(0,0);}).catch(function(){location.assign(u);});}
 window.addEventListener("click",function(e){if(e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;var a=e.target.closest&&e.target.closest("a[href]");if(!a||a.hasAttribute("download")||(a.target&&a.target!=="_self"))return;var h=a.getAttribute("href");if(!h||h.charAt(0)==="#")return;var u;try{u=new URL(a.href)}catch(err){return}if(u.origin!==location.origin)return;var p=u.pathname;if(!(p==="/admin"||p.indexOf("/admin/")===0))return;if(p.indexOf("/admin/log")===0)return;if(u.href===location.href)return;e.preventDefault();tgNav(u.href);});
 function parentUrl(){var u=new URL(location.href);var p=u.pathname.replace(/[/]+$/,"");if(p==="/admin")return null;var seg=p.split("/");var detail=seg.length>3||(p==="/admin/guard"&&u.searchParams.has("account"));if(detail){if(p==="/admin/guard")return u.origin+"/admin/guard";return u.origin+"/"+seg.slice(1,3).join("/")}return u.origin+"/admin"}
-function tgHidePush(){var els=document.querySelectorAll(".push-switch,.push-label");for(var i=0;i<els.length;i++){els[i].style.display="none";}}function tgApplyChromeColor(){var tg=window.Telegram&&Telegram.WebApp;if(!tg)return;var c="";try{c=getComputedStyle(document.documentElement).getPropertyValue("--bg").trim()}catch(e){}if(!/^#[0-9a-fA-F]{6}$/.test(c)){try{c=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"#0b0d12":"#f5f7fb"}catch(e){c="#f5f7fb"}}try{tg.setHeaderColor(c)}catch(e){}try{if(tg.setBackgroundColor)tg.setBackgroundColor(c)}catch(e){}try{if(tg.setBottomBarColor)tg.setBottomBarColor(c)}catch(e){}}function tgApplySafeArea(){var tg=window.Telegram&&Telegram.WebApp;var top=0;if(tg){try{if(tg.contentSafeAreaInset&&tg.contentSafeAreaInset.top)top=Math.max(top,tg.contentSafeAreaInset.top);}catch(e){}try{if(tg.safeAreaInset&&tg.safeAreaInset.top)top=Math.max(top,tg.safeAreaInset.top);}catch(e){}}if(top<100)top=100;document.body.style.paddingTop=top+"px";}
+function tgHidePush(){var els=document.querySelectorAll(".push-switch,.push-label,.sidebar-bottom");for(var i=0;i<els.length;i++){els[i].style.display="none";}}function tgApplyChromeColor(){var tg=window.Telegram&&Telegram.WebApp;if(!tg)return;var c="";try{c=getComputedStyle(document.documentElement).getPropertyValue("--bg").trim()}catch(e){}if(!/^#[0-9a-fA-F]{6}$/.test(c)){try{c=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"#0b0d12":"#f5f7fb"}catch(e){c="#f5f7fb"}}try{tg.setHeaderColor(c)}catch(e){}try{if(tg.setBackgroundColor)tg.setBackgroundColor(c)}catch(e){}try{if(tg.setBottomBarColor)tg.setBottomBarColor(c)}catch(e){}}function tgApplySafeArea(){var tg=window.Telegram&&Telegram.WebApp;var top=0;if(tg){try{if(tg.contentSafeAreaInset&&tg.contentSafeAreaInset.top)top=Math.max(top,tg.contentSafeAreaInset.top);}catch(e){}try{if(tg.safeAreaInset&&tg.safeAreaInset.top)top=Math.max(top,tg.safeAreaInset.top);}catch(e){}}if(top<100)top=100;document.body.style.paddingTop=top+"px";}
 function init(){var tg=window.Telegram&&Telegram.WebApp;if(!tg)return;
 try{tg.ready()}catch(e){}
 try{tg.expand()}catch(e){}
@@ -2644,8 +2645,7 @@ DASH_ICON_EYE_OFF = ('<svg width="20" height="20" viewBox="0 0 24 24" fill="none
                      'M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19'
                      'm-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>'
                      '<line x1="1" y1="1" x2="23" y2="23"></line></svg>')
-DASH_ICON_TRI = ('<svg class="dash-tri" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" '
-                 'style="transition:transform .15s"><path d="M12 16L4 7h16z"></path></svg>')
+DASH_ICON_TRI = ('<svg class="dash-tri" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transition:transform .15s"><polyline points="6 9 12 15 18 9"></polyline></svg>')
 
 
 
@@ -5194,8 +5194,7 @@ def _guard_add_protection_html(guarded_phones, viewer_tgid=None):
         if ph and ph not in guarded_phones:
             unguarded.append((ph, meta))
     if not unguarded:
-        return ('<section class="panel"><div class="panel-head"><div><div class="panel-title">添加保护</div>'
-                '<div class="panel-desc">面板里的账号已全部受保护。</div></div></div></section>')
+        return ""  # 没有待添加账号时隐藏添加保护框
     items = ""
     for ph, meta in unguarded:
         items += (
@@ -6012,9 +6011,9 @@ def guard_page_html(account="", confirm_remove="", error="", notice="", viewer_t
         '<div class="topbar"><div><h1>反登录</h1>'
         '<div class="subtitle">TG Guardian 监控（{0}）· {1}</div></div>'
         '<form method="post" action="/admin/guard/refresh">{2}'
-        '<button class="button" type="submit">刷新状态</button></form></div>'
+        '<button class="button" style="white-space:nowrap" type="submit">刷新状态</button></form></div>'
     ).format(html_escape(str(snap.get("version", ""))),
-            html_escape(_guard_bot_health_line()),
+            html_escape(_guard_bot_health_line()).replace(' · 上次拉取', '<br>上次拉取'),
             '<input type="hidden" name="phone" value="{0}">'.format(
                 html_escape(account, quote=True)) if selected else "")
     note = ""
@@ -6051,11 +6050,30 @@ async def guardian_client_provider(phone):
 
 
 def guardian_credentials_provider(phone):
-    """API credentials for a phone from its panel meta (the guardian
-    falls back to env API_ID / API_HASH when the panel has none)."""
+    """API credentials for a phone: its panel meta first; for a brand-new
+    or deleted-then-re-added account (no meta yet) the panel's saved
+    custom API credentials, then env API_ID / API_HASH, then the built-in
+    default. Without this, bot/Mini App onboarding silently logged in
+    with the default Telegram Desktop API app even when the owner had
+    configured their own API app in the panel."""
     account_id = find_account_id_by_phone(phone)
     meta = load_meta(account_id) if account_id else None
-    return get_credentials(meta)
+    if meta:
+        return get_credentials(meta)
+    settings = load_settings()
+    if settings.get("platform") == "custom" and settings.get("api_id") and settings.get("api_hash"):
+        try:
+            return int(settings["api_id"]), str(settings["api_hash"])
+        except (TypeError, ValueError):
+            pass
+    env_id = os.environ.get("API_ID", "").strip()
+    env_hash = os.environ.get("API_HASH", "").strip()
+    if env_id and env_hash:
+        try:
+            return int(env_id), env_hash
+        except ValueError:
+            pass
+    return DEFAULT_API_ID, DEFAULT_API_HASH
 
 
 async def guardian_onboard_save(phone, name, tmp_session_base, api_id, api_hash, device, added_by=0):
@@ -6078,6 +6096,7 @@ async def guardian_onboard_save(phone, name, tmp_session_base, api_id, api_hash,
         old_client = clients.pop(account_id, None)
         if old_client is not None:
             try:
+                # 只断开不注销：旧会话可能与新会话同一密钥，注销会误杀新登录
                 await old_client.disconnect()
             except Exception:  # noqa: BLE001
                 pass
@@ -6119,11 +6138,20 @@ async def guardian_remove_panel_account(phone):
     if not account_id:
         return
     old_client = clients.pop(account_id, None)
+    if old_client is None:
+        try:
+            old_client = await ensure_client(account_id)
+            clients.pop(account_id, None)
+        except Exception:  # noqa: BLE001
+            old_client = None
     if old_client is not None:
         try:
-            await old_client.disconnect()
+            await old_client.log_out()  # 注销服务端会话，设备列表不再挂着
         except Exception:  # noqa: BLE001
-            pass
+            try:
+                await old_client.disconnect()
+            except Exception:  # noqa: BLE001
+                pass
     delete_account(account_id)
 
 
@@ -6151,6 +6179,8 @@ if __name__ == "__main__":
             guardian.ONBOARD_SAVE = guardian_onboard_save
             guardian.REMOVE_PANEL_ACCOUNT = guardian_remove_panel_account
             guardian.PANEL_ACCOUNT_ID = guardian_panel_account_id
+            if guardian.BACKEND.bot is not None:
+                guardian.BACKEND.bot.panel_account_exists = lambda ph: guardian_panel_account_id(ph) is not None
             # In-process wake: the Bot calls _guard_wake instead of the
             # Worker sending a wake-up Telegram message.
             _guard_bot_wire_wake()

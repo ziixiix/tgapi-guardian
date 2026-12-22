@@ -122,6 +122,7 @@ __all__ = [
     "get_removed",
     "add_removed",
     "prune_removed",
+    "clear_removed",
     "get_pending_removal",
     "set_pending_removal",
     "append_alert",
@@ -179,7 +180,7 @@ ALERT_RETENTION_MS = 30 * 24 * 3600 * 1000
 FLOOD_HISTORY_WINDOW_MS = 24 * 3600 * 1000
 FLOOD_RECENT_MS = 10 * 60 * 1000
 MINIAPP_SEND_COOLDOWN_MS = 60 * 1000
-MINIAPP_SEND_HOURLY_CAP = 5
+MINIAPP_SEND_HOURLY_CAP = 10
 MINIAPP_SEND_WINDOW_MS = 3600 * 1000
 MINIAPP_RESULT_TTL_MS = 10 * 60 * 1000
 MINIAPP_QR_FRESH_MS = 120 * 1000
@@ -1182,3 +1183,10 @@ def migrate_account_data(state, old_phone, new_phone):
         for key in state.keys(old_prefix):
             state.delete(key)
     return moved
+
+
+def clear_removed(state, phone):
+    """Drop a phone's tombstone (re-registering the account)."""
+    kept = [r for r in get_removed(state) if r["phone"] != phone]
+    _save_removed(state, kept)
+    return [r["phone"] for r in kept]
