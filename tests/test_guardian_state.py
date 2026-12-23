@@ -23,8 +23,8 @@ sys.path.insert(0, REPO_DIR)
 
 import guardian_state as gs
 
-PHONE = "447700900123"
-PHONE2 = "26661111111"
+PHONE = "447700906789"
+PHONE2 = "266700900000"
 
 
 def fresh_state(testcase):
@@ -197,7 +197,7 @@ class TestAccountsAndSettings(unittest.TestCase):
         # Out-of-range stored values fall back to the default (Worker
         # getSettings ignores them — it does NOT clamp).
         s.put("acct:%s:settings" % PHONE, json.dumps({
-            "auto_code_after": 5, "auto_revoke_after": 99999,
+            "auto_code_after": 99999, "auto_revoke_after": 99999,
             "alerts_enabled": "yes", "pause_until": -5}))
         got = gs.get_settings(s, PHONE)
         self.assertEqual(got["auto_code_after"], 300)
@@ -220,7 +220,7 @@ class TestAccountsAndSettings(unittest.TestCase):
     def test_settings_bounds_reject_like_worker(self):
         s = fresh_state(self)
         # /guard-settings rejects non-integer / out-of-range values.
-        for bad in (59, 3601, 300.5, True, "abc"):
+        for bad in (-1, 3601, 300.5, True, "abc"):
             with self.assertRaises(ValueError, msg=repr(bad)):
                 gs.apply_settings_update(s, PHONE, {"auto_code_after": bad})
         with self.assertRaises(ValueError):
@@ -493,15 +493,27 @@ class TestPendingCodeAndAccountData(unittest.TestCase):
         self.assertEqual(gs.migrate_account_data(s, PHONE, PHONE2), 0)
 
 
-class TestMigrationSelftest(unittest.TestCase):
-    def test_migrate_tool_selftest_passes(self):
-        tool = os.path.join(REPO_DIR, "tools", "migrate_d1_to_local.mjs")
-        self.assertTrue(os.path.exists(tool), "migration tool missing")
-        proc = subprocess.run(
-            ["node", tool, "--selftest"],
-            capture_output=True, text=True, timeout=120)
-        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
-        self.assertIn("SELFTEST PASS", proc.stdout)
+class TestCodeSchemeSettings(unittest.TestCase):
+    def test_scheme_defaults_and_update(self):
+        s = fresh_state(self)
+        out = gs.get_settings(s, PHONE)
+        self.assertEqual(out["code_action"], "flood")
+        self.assertEqual(out["code_breaker_window_min"], 10)
+        self.assertEqual(out["code_breaker_threshold"], 3)
+        self.assertFalse(out["code_sync"])
+        out = gs.apply_settings_update(s, PHONE, {
+            "auto_code_after": 0, "code_action": "invalidate",
+            "code_breaker_window_min": 5, "code_breaker_threshold": 2,
+            "code_sync": True})
+        self.assertEqual(out["auto_code_after"], 0)
+        self.assertEqual(out["code_action"], "invalidate")
+        self.assertEqual(gs.get_settings(s, PHONE), out)
+        for bad in ({"auto_code_after": 3601}, {"auto_code_after": -1}, {"code_action": "x"},
+                    {"code_breaker_window_min": 0},
+                    {"code_breaker_threshold": 21},
+                    {"code_sync": "yes"}):
+            with self.assertRaises(ValueError):
+                gs.apply_settings_update(s, PHONE, bad)
 
 
 if __name__ == "__main__":

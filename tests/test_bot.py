@@ -259,7 +259,8 @@ class BotTestCase(unittest.IsolatedAsyncioTestCase):
         b, state, api, wakes = make_bot()
         await b.handle_update(msg_update("/help"))
         self.assertEqual(api.last_sent()["text"], botmod.HELP_TEXT)
-        self.assertIn("/set_guard <秒> [账号]", api.last_sent()["text"])
+        self.assertIn("都在面板账号详情里设置", api.last_sent()["text"])
+        self.assertNotIn("/set_guard", api.last_sent()["text"])
         # simplified help: no parameter syntax, no em-dash separators,
         # no tips; the "other" section ends with /usage
         text = api.last_sent()["text"]
@@ -275,12 +276,14 @@ class BotTestCase(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(names[:3], ["start", "help", "usage"])
         self.assertIn("change_phone", names)
         self.assertEqual(len(names), len(set(names)))  # no duplicates
-        self.assertEqual(len(names), 25)
+        self.assertEqual(len(names), 21)
         self.assertNotIn("security", names)
         descs = {c["command"]: c["description"] for c in botmod.BOT_COMMANDS}
         self.assertEqual(descs["usage"], "指令用法")
         self.assertEqual(descs["help"], "显示本帮助")
-        self.assertEqual(descs["set_guard"], "设置自动冻结时间（秒）")
+        self.assertNotIn("set_guard", descs)
+        self.assertNotIn("set_revoke", descs)
+        self.assertNotIn("set_code_guard", descs)
 
     async def test_usage_command(self):
         b, state, api, wakes = make_bot()
@@ -289,9 +292,9 @@ class BotTestCase(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(text, botmod.USAGE_TEXT)
         self.assertIn("📖 指令用法", text)
         self.assertIn("用法：/rename_account [手机号或名字] <新名字>", text)
-        self.assertIn("支持 300、5m、1h 这样的写法", text)
+        self.assertIn("支持 60、60m、1h 这样的写法", text)
         self.assertIn("暂停保护（不填=所有账号一直暂停；填分钟=到点自动恢复）", text)
-        self.assertIn("不填账号默认改全部账号", text)
+        self.assertIn("都在面板账号详情里设置", text)
 
     async def test_parse_duration(self):
         secs = botmod.parse_duration_to_seconds
@@ -368,7 +371,7 @@ class BotTestCase(unittest.IsolatedAsyncioTestCase):
         await b.handle_update(msg_update("/ping@testbot"))
         self.assertEqual(api.last_sent()["text"], "🏓 在线。面板、长轮询、本地存储都正常。")
 
-    # -- /status / /set_guard / bounds --------------------------------------
+    # -- /status / bounds --------------------------------------
     async def test_status_single_account(self):
         b, state, api, wakes = make_bot()
         seed_accounts(state, [{"phone": A, "name": "主号"}])
@@ -384,85 +387,16 @@ class BotTestCase(unittest.IsolatedAsyncioTestCase):
         await b.handle_update(msg_update("/status"))
         self.assertIn("还没有账号", api.last_sent()["text"])
 
-    async def test_set_guard_bounds(self):
-        b, state, api, wakes = make_bot()
-        seed_accounts(state, [{"phone": A, "name": "主号"}])
-        for bad in ("/set_guard 59", "/set_guard 3601", "/set_guard abc", "/set_guard"):
-            await b.handle_update(msg_update(bad))
-            self.assertIn("用法：/set_guard <秒> [账号]", api.last_sent()["text"], bad)
-        await b.handle_update(msg_update("/set_guard 60"))
-        self.assertIn("改成 60 秒", api.last_sent()["text"])
-        self.assertEqual(state.get_json(f"acct:{A}:settings")["auto_code_after"], 60)
-        await b.handle_update(msg_update("/set_guard 3600"))
-        self.assertEqual(state.get_json(f"acct:{A}:settings")["auto_code_after"], 3600)
-        await b.handle_update(msg_update("/set_revoke 300"))
-        self.assertEqual(state.get_json(f"acct:{A}:settings")["auto_revoke_after"], 300)
-        self.assertEqual(wakes, ["", "", ""])  # one bare wake per successful set
-
-    async def test_set_guard_account_first_order(self):
-        b, state, api, wakes = make_bot()
-        seed_accounts(state, [{"phone": A, "name": "主号"}, {"phone": B, "name": "小号"}])
-        # account by name first, seconds second — the Worker's documented either-order form
-        await b.handle_update(msg_update("/set_guard 小号 120"))
-        self.assertEqual(state.get_json(f"acct:{B}:settings")["auto_code_after"], 120)
-        self.assertIsNone(state.get_json(f"acct:{A}:settings"))
-        # a bare-digit phone as FIRST arg is swallowed as "seconds" by the Worker too
-        # (Number("8613800138888") is an integer) and fails the 60-3600 bound check
-        await b.handle_update(msg_update(f"/set_guard {B} 120"))
-        self.assertIn("用法：/set_guard <秒> [账号]", api.last_sent()["text"])
-
-    async def test_set_guard_no_account_sets_all(self):
-        # /set_guard / /set_revoke with no account: applies to ALL accounts,
-        # no choice prompt (changed 2026-12-12; other commands still prompt).
-        b, state, api, wakes = make_bot()
-        seed_accounts(state, [{"phone": A, "name": "主号"}, {"phone": B, "name": "小号"}])
-        await b.handle_update(msg_update("/set_guard 300"))
-        text = api.last_sent()["text"]
-        self.assertIn("全部 2 个账号", text)
-        self.assertIn("改成 300 秒", text)
-        self.assertNotIn("请指定一个", text)
-        self.assertIn("【主号（尾号 8999）】冻结 300 秒", text)
-        self.assertIn("【小号（尾号 8888）】冻结 300 秒", text)
-        self.assertEqual(state.get_json(f"acct:{A}:settings")["auto_code_after"], 300)
-        self.assertEqual(state.get_json(f"acct:{B}:settings")["auto_code_after"], 300)
-        self.assertEqual(wakes, [""])
-        # with an account given: only that one changes
-        await b.handle_update(msg_update("/set_guard 小号 120"))
-        self.assertEqual(state.get_json(f"acct:{B}:settings")["auto_code_after"], 120)
-        self.assertEqual(state.get_json(f"acct:{A}:settings")["auto_code_after"], 300)
-        self.assertIn("账号【小号", api.last_sent()["text"])
-        # no accounts at all: still the "no accounts" hint
-        b2, _s2, api2, _w2 = make_bot()
-        await b2.handle_update(msg_update("/set_guard 300"))
-        self.assertIn("还没有账号", api2.last_sent()["text"])
-
-    async def test_set_guard_units(self):
-        b, state, api, wakes = make_bot()
-        seed_accounts(state, [{"phone": A, "name": "主号"}])
-        await b.handle_update(msg_update("/set_guard 5m"))
-        self.assertEqual(state.get_json(f"acct:{A}:settings")["auto_code_after"], 300)
-        await b.handle_update(msg_update("/set_guard 1h"))
-        self.assertEqual(state.get_json(f"acct:{A}:settings")["auto_code_after"], 3600)
-        await b.handle_update(msg_update("/set_guard 61s"))
-        self.assertEqual(state.get_json(f"acct:{A}:settings")["auto_code_after"], 61)
-        await b.handle_update(msg_update("/set_revoke 10m"))
-        self.assertEqual(state.get_json(f"acct:{A}:settings")["auto_revoke_after"], 600)
-        for bad in ("/set_guard 5x", "/set_guard 1d", "/set_guard 59s", "/set_guard 1h30m"):
-            await b.handle_update(msg_update(bad))
-            self.assertIn("用法：/set_guard <秒> [账号]", api.last_sent()["text"], bad)
-            self.assertIn("支持 300、5m、1h", api.last_sent()["text"], bad)
-            self.assertIn("不填账号默认改全部账号", api.last_sent()["text"], bad)
-
     async def test_choice_button_64_byte_cap(self):
         # the cap applies to callback_data ("cmd:" + command); a long display
         # name alone never overflows it, so exercise the builder directly
         accounts = [{"phone": A, "name": "主号"}, {"phone": B, "name": "小号"}]
         kb = botmod.account_choice_keyboard(
-            accounts, lambda a: "/set_guard 300 " + a["phone"] + " " + "x" * 60)
+            accounts, lambda a: "/pause_guard " + a["phone"] + " " + "x" * 60)
         self.assertIsNone(kb)  # both buttons overflow -> plain-text prompt
         kb = botmod.account_choice_keyboard(
-            accounts, lambda a: "/set_guard 300 " + a["phone"] if a["phone"] == A
-            else "/set_guard 300 " + a["phone"] + " " + "y" * 60)
+            accounts, lambda a: "/pause_guard " + a["phone"] if a["phone"] == A
+            else "/pause_guard " + a["phone"] + " " + "y" * 60)
         self.assertEqual(len(kb["inline_keyboard"]), 1)
         self.assertIn(A, kb["inline_keyboard"][0][0]["callback_data"])
         # and the real prompt keeps both buttons (callback_data is phone-only)
@@ -520,73 +454,6 @@ class BotTestCase(unittest.IsolatedAsyncioTestCase):
         self.assertIn("用法：/pause_guard", api.last_sent()["text"])
         self.assertIn("支持 60、60m、1h", api.last_sent()["text"])
 
-    # -- sustain ---------------------------------------------------------------
-    async def test_sustain_on_off_and_pickers(self):
-        b, state, api, wakes = make_bot()
-        seed_accounts(state, [{"phone": A, "name": "主号"}])
-        await b.handle_update(msg_update("/sustain_flood_on"))
-        prompt = api.last_sent()
-        self.assertIn("持续Flood保护：已关闭", prompt["text"])
-        dur_btns = prompt["reply_markup"]["inline_keyboard"][0]
-        self.assertEqual([d["callback_data"] for d in dur_btns],
-                         [f"sustain_flood_on:{m}:{A}" for m in (30, 60, 360, 720)])
-        # picker: 30 min
-        await b.handle_update(cb_update(f"sustain_flood_on:30:{A}", update_id=3))
-        answered = api.methods("answerCallbackQuery")
-        self.assertEqual(answered[-1]["text"], "已开启，30 分钟后触发")
-        self.assertIn(f"持续Flood保护已开启【+{A}】", api.last_sent()["text"])
-        s = state.get_json(f"acct:{A}:sustain")
-        self.assertEqual(s["minutes"], 30)
-        self.assertEqual(s["mode"], "once")
-        self.assertEqual(wakes[-1], "")
-        # mode -> loop
-        await b.handle_update(cb_update(f"sustain_mode:loop:{A}", update_id=4))
-        self.assertEqual(api.methods("answerCallbackQuery")[-1]["text"], "已改成循环")
-        self.assertIn("已改成循环", api.last_sent()["text"])
-        self.assertEqual(state.get_json(f"acct:{A}:sustain")["mode"], "loop")
-        # mode -> count picker, then count 3
-        await b.handle_update(cb_update(f"sustain_mode:count:{A}", update_id=5))
-        self.assertEqual(api.methods("answerCallbackQuery")[-1]["text"], "选次数")
-        count_kb = api.last_sent()["reply_markup"]["inline_keyboard"][0]
-        self.assertEqual([d["callback_data"] for d in count_kb],
-                         [f"sustain_count:{n}:{A}" for n in (1, 3, 5, 10)])
-        await b.handle_update(cb_update(f"sustain_count:3:{A}", update_id=6))
-        self.assertEqual(api.methods("answerCallbackQuery")[-1]["text"], "共 3 次")
-        self.assertIn("共 3 次", api.last_sent()["text"])
-        self.assertEqual(state.get_json(f"acct:{A}:sustain")["mode"], "count")
-        self.assertEqual(state.get_json(f"acct:{A}:sustain")["remaining"], 3)
-        # off via callback, then on via command with minutes
-        await b.handle_update(cb_update(f"sustain_flood_off:{A}", update_id=7))
-        self.assertEqual(api.methods("answerCallbackQuery")[-1]["text"], "已关闭")
-        self.assertIsNone(state.get_json(f"acct:{A}:sustain"))
-        await b.handle_update(msg_update("/sustain_flood_on 60"))
-        self.assertEqual(state.get_json(f"acct:{A}:sustain")["minutes"], 60)
-        await b.handle_update(msg_update("/sustain_flood_off"))
-        self.assertIn("持续Flood保护已关闭", api.last_sent()["text"])
-        self.assertIsNone(state.get_json(f"acct:{A}:sustain"))
-
-    async def test_sustain_invalid_callbacks(self):
-        b, state, api, wakes = make_bot()
-        seed_accounts(state, [{"phone": A, "name": "主号"}])
-        await b.handle_update(cb_update(f"sustain_flood_on:0:{A}"))
-        self.assertEqual(api.methods("answerCallbackQuery")[-1]["text"], "时间无效")
-        await b.handle_update(cb_update(f"sustain_mode:loop:{A}"))
-        self.assertEqual(api.methods("answerCallbackQuery")[-1]["text"], "先设置一个时间")
-        await b.handle_update(cb_update(f"sustain_count:3:{A}"))
-        self.assertEqual(api.methods("answerCallbackQuery")[-1]["text"], "次数无效")
-
-    async def test_sustain_flood_on_units(self):
-        b, state, api, wakes = make_bot()
-        seed_accounts(state, [{"phone": A, "name": "主号"}])
-        await b.handle_update(msg_update("/sustain_flood_on 1h"))
-        self.assertEqual(state.get_json(f"acct:{A}:sustain")["minutes"], 60)
-        await b.handle_update(msg_update("/sustain_flood_on 90s"))
-        self.assertEqual(state.get_json(f"acct:{A}:sustain")["minutes"], 2)  # rounded up
-        await b.handle_update(msg_update("/sustain_flood_on 2000"))
-        self.assertIn("用法：/sustain_flood_on", api.last_sent()["text"])
-        await b.handle_update(msg_update("/sustain_flood_on 5x"))
-        self.assertIn("用法：/sustain_flood_on", api.last_sent()["text"])
-
     # -- decision callbacks -----------------------------------------------------
     async def test_device_decisions(self):
         b, state, api, wakes = make_bot()
@@ -625,7 +492,8 @@ class BotTestCase(unittest.IsolatedAsyncioTestCase):
             {"id": "e1", "detected_at": "2026-12-07T10:00:00Z", "status": "pending"},
             {"id": "e2", "detected_at": "2026-12-07T10:00:00Z", "status": "pending"},
             {"id": "e3", "detected_at": "2026-12-07T10:00:00Z", "status": "pending"},
-            {"id": "e4", "detected_at": "2026-12-07T10:00:00Z", "status": "pending"}])
+            {"id": "e4", "detected_at": "2026-12-07T10:00:00Z", "status": "pending"},
+            {"id": "e5", "detected_at": "2026-12-07T10:00:00Z", "status": "pending"}])
         await b.handle_update(cb_update(f"code_allow:{A}:e1", update_id=3))
         self.assertEqual(api.methods("answerCallbackQuery")[-1]["text"], "已同意这次登录")
         self.assertIn("✅ 已同意这次登录请求", api.methods("editMessageText")[-1]["text"])
@@ -635,21 +503,26 @@ class BotTestCase(unittest.IsolatedAsyncioTestCase):
         # the 2FA protection instead.
         await b.handle_update(cb_update(f"code_deny_code:{A}:e2", update_id=4))
         self.assertEqual(state.get_json(f"acct:{A}:code:e2")["status"], "deny_2fa")
-        self.assertIn("正在冻结二级密码", api.last_sent()["text"])
+        self.assertIn("正在触发Flood保护", api.last_sent()["text"])
         self.assertTrue(wakes[-1].startswith(f"code_deny_2fa:{A}:e2:"))
         await b.handle_update(cb_update(f"code_deny_2fa:{A}:e3", update_id=5))
         self.assertEqual(state.get_json(f"acct:{A}:code:e3")["status"], "deny_2fa")
-        self.assertIn("正在冻结二级密码", api.last_sent()["text"])
+        self.assertIn("正在触发Flood保护", api.last_sent()["text"])
         await b.handle_update(cb_update(f"code_deny:{A}:e4", update_id=6))
         # legacy deny: stored status stays literally "deny"
         self.assertEqual(state.get_json(f"acct:{A}:code:e4")["status"], "deny")
-        self.assertIn("正在冻结二级密码", api.last_sent()["text"])
+        self.assertIn("正在触发Flood保护", api.last_sent()["text"])
+        await b.handle_update(cb_update(f"code_deny_invalidate:{A}:e5", update_id=9))
+        self.assertEqual(state.get_json(f"acct:{A}:code:e5")["status"], "deny_invalidate")
+        self.assertIn("正在让验证码失效", api.last_sent()["text"])
+        self.assertTrue(wakes[-1].startswith(f"code_deny_invalidate:{A}:e5:"))
         # repeat tap on a decided record
         await b.handle_update(cb_update(f"code_allow:{A}:e1", update_id=7))
         self.assertIn("已经是「已同意」状态", api.last_sent()["text"])
         # missing record
         await b.handle_update(cb_update(f"code_allow:{A}:gone", update_id=8))
         self.assertIn("没找到这条验证码记录", api.last_sent()["text"])
+
 
     # -- account management -----------------------------------------------------
     async def test_remove_account_two_step(self):
@@ -699,7 +572,7 @@ class BotTestCase(unittest.IsolatedAsyncioTestCase):
         seed_pending(state, A, [{"hash": "h1", "device": "iPhone", "platform": "iOS", "app": "TG",
                                  "ip": "?", "country": "?", "region": "", "created": "?",
                                  "detected_at": "2026-12-07T10:00:00Z", "status": "pending"}])
-        new = "447700900123"
+        new = "447700906789"
         await b.handle_update(msg_update(f"/change_phone {A} {new}"))
         self.assertIn("已把账号", api.last_sent()["text"])
         self.assertEqual(state.get_json("accounts"), [{"phone": new, "name": "主号"}])
@@ -868,17 +741,17 @@ class MiniAppTestCase(unittest.IsolatedAsyncioTestCase):
         b, state, api, wakes = self.make()
         sess = await self._auth_session(b)
         status, body = await b.handle_miniapp_api(
-            "/api/start", {"phone": "+266 61 111 111", "name": "小号"}, {"X-Session": sess})
+            "/api/start", {"phone": "+266 700 900 000", "name": "小号"}, {"X-Session": sess})
         self.assertEqual(status, 200, body)
         self.assertTrue(body["ok"], body)
         self.assertEqual(body["state"], "pending_send")
-        self.assertEqual(body["phone"], "26661111111")
+        self.assertEqual(body["phone"], "266700900000")
         self.assertNotEqual(body["session"], sess)
         phone_sess = body["session"]
         rec = state.get_json("onboard")[0]
         self.assertEqual(rec["mode"], "code")
         self.assertNotIn("code", rec)
-        self.assertTrue(wakes[-1].startswith("onboard_code:26661111111:"))
+        self.assertTrue(wakes[-1].startswith("onboard_code:266700900000:"))
         # monitor reports code_sent; page submits code + preemptive 2FA password
         rec["state"] = "code_sent"
         state.set_json("onboard", [rec])
@@ -892,7 +765,7 @@ class MiniAppTestCase(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(rec["password"], "pw123")
         self.assertEqual(rec["state"], "code_received")
         self.assertEqual(rec["submit_seq"], 1)
-        self.assertTrue(wakes[-1].startswith("onboard_submit:26661111111:"))
+        self.assertTrue(wakes[-1].startswith("onboard_submit:266700900000:"))
         # monitor asks for 2FA (consuming transition clears the code), page submits password alone
         rec["state"] = "awaiting_2fa"
         rec.pop("code", None)
@@ -927,14 +800,14 @@ class MiniAppTestCase(unittest.IsolatedAsyncioTestCase):
         status, body = await b.handle_miniapp_api(
             "/api/start", {"phone": A, "name": ""}, {"X-Session": sess})
         self.assertTrue(body["ok"])  # 已添加也放行重新登录
-        for bad in ("26665abc000", "+44 12", "0044-ABC-900123", "123"):
+        for bad in ("26665abc000", "+44 12", "0044-ABC-677663", "123"):
             status, body = await b.handle_miniapp_api(
                 "/api/start", {"phone": bad, "name": ""}, {"X-Session": sess})
             self.assertEqual(body["error"], "invalid_phone", bad)
         # flexible forms normalize to digits-only
-        for form, want in (("+266 61 111 111", "26661111111"),
+        for form, want in (("+266 700 900 000", "266700900000"),
                            ("(+1) 587-373-7393", "15873737393"),
-                           ("0044 7700 900123", "447700900123")):
+                           ("0044 7700 906789", "447700906789")):
             status, body = await b.handle_miniapp_api(
                 "/api/start", {"phone": form, "name": ""}, {"X-Session": sess})
             self.assertTrue(body["ok"], (form, body))
@@ -1108,9 +981,9 @@ class DomainHelperTestCase(unittest.IsolatedAsyncioTestCase):
         state = HelperState()
         seed_accounts(state, [{"phone": A, "name": "主号"}])
         b, _, api, wakes = make_bot(state=state)
-        await b.handle_update(msg_update("/set_guard 200"))
+        await b.handle_update(msg_update("/alert_off"))
         self.assertEqual(state.helper_calls, [])
-        self.assertEqual(state.get_json(f"acct:{A}:settings")["auto_code_after"], 200)
+        self.assertEqual(state.get_json(f"acct:{A}:settings")["alerts_enabled"], False)
 
 
 @unittest.skipUnless(os.path.exists(os.path.join(_REPO_DIR, "guardian_state.py")),
@@ -1134,14 +1007,13 @@ class RealLocalStateTestCase(unittest.IsolatedAsyncioTestCase):
     def _bot(self):
         return make_bot(state=self.state)
 
-    async def test_status_and_set_guard(self):
+    async def test_status_and_alert_off(self):
         b, state, api, wakes = self._bot()
         self.gs.save_accounts(state, [{"phone": A, "name": "主号"}])
         await b.handle_update(msg_update("/status"))
         self.assertIn("整体状态", api.last_sent()["text"])
-        await b.handle_update(msg_update("/set_guard 200"))
-        self.assertEqual(self.gs.get_settings(state, A)["auto_code_after"], 200)
-        self.assertEqual(wakes, [""])
+        await b.handle_update(msg_update("/alert_off"))
+        self.assertEqual(self.gs.get_settings(state, A)["alerts_enabled"], False)
 
     async def test_decision_callback_via_module_mutate(self):
         b, state, api, wakes = self._bot()
@@ -1161,13 +1033,13 @@ class RealLocalStateTestCase(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(status, 200)
         sess = body["session"]
         status, body = await b.handle_miniapp_api(
-            "/api/start", {"phone": "+266 61 111 111", "name": "小号"}, {"X-Session": sess})
+            "/api/start", {"phone": "+266 700 900 000", "name": "小号"}, {"X-Session": sess})
         self.assertTrue(body["ok"], body)
         rec = self.gs.get_onboard_list(state)[0]
         self.assertEqual(rec["state"], "pending_send")
-        self.assertTrue(wakes[-1].startswith("onboard_code:26661111111:"))
+        self.assertTrue(wakes[-1].startswith("onboard_code:266700900000:"))
         # rate gate is the module helper now: the start consumed one send
-        log = state.get("miniapp_rl:26661111111")
+        log = state.get("miniapp_rl:266700900000")
         self.assertIsNotNone(log)
         status, body = await b.handle_miniapp_api(
             "/api/submit_code", {"code": "123456", "password": "pw123"},

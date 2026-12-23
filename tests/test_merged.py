@@ -1,6 +1,6 @@
 """test_merged.py — 面板与守护合并版测试
 
-Merged tgapi panel + TG Guardian (v0.7.1) — tests.
+Merged tgapi panel + TG Guardian (v0.7.2) — tests.
 
 Ported from the standalone monitor's stub tests (v0.5.33 scenarios:
 Mini App QR branches, same-pass 2FA, submit directive, fast poll,
@@ -201,7 +201,7 @@ G.API_HASH = "testhash"
 
 # The backend instance the guardian module built at import reads env
 # (empty here); every test patches its methods with capture stubs.
-check("VERSION is v0.7.1", G.VERSION == "v0.7.1", G.VERSION)
+check("VERSION is v0.7.2", G.VERSION == "v0.7.2", G.VERSION)
 check("guardian disabled without env credentials", G.guardian_enabled() is False)
 
 # True originals (the ported scenarios monkeypatch these; restore after).
@@ -769,7 +769,7 @@ G.BACKEND.report_onboard_qr = GB.GuardianBackend.report_onboard_qr.__get__(G.BAC
 G.BACKEND.send_qr_photo = GB.GuardianBackend.send_qr_photo.__get__(G.BACKEND)
 
 # =======================================================================
-# Merged-build scenarios (v0.7.1)
+# Merged-build scenarios (v0.7.2)
 # =======================================================================
 
 class FakeGuardClient:
@@ -1266,7 +1266,7 @@ async def test_onboard_handoff():
 
 asyncio.run(test_onboard_handoff())
 
-# --------------------------------------- snapshot
+
 # --------------------------------------- onboard API credentials
 def test_onboard_credentials():
     import main as PANEL
@@ -1317,8 +1317,6 @@ def test_onboard_credentials():
 test_onboard_credentials()
 
 # --------------------------------------- snapshot
-test_onboard_credentials()
-
 def test_snapshot():
     P = "447700903600"
     acct = G.Acct(P)
@@ -1414,7 +1412,7 @@ def test_tab_and_panel():
               "← 全部账号" not in detail)
         check("tab: device allow + revoke buttons", "同意" in detail and "拒绝并踢掉" in detail)
         check("tab: code freeze button removed, 2FA button remains",
-              "冻结验证码" not in detail and "冻结二级密码" in detail)
+              "冻结验证码" not in detail and "Flood保护" in detail)
         check("tab: decision posts to the guard endpoint",
               "/admin/guard/decision" in detail)
         check("tab: probe button present", "/admin/guard/probe" in detail)
@@ -1448,107 +1446,104 @@ def test_tab_and_panel():
     # still starts a line in the merged file (edited in place, e.g. the
     # one-line ADMIN_TEMPLATE nav and the "/admin/tags" tuple entry),
     # and the additions stay bounded (the integration is ~350 lines).
-    # Open-source copy: the pre-merge panel baseline is not shipped;
-    # the diff tripwire only runs when a baseline checkout sits next
-    # to this repo (../tgapi-panel/main.py).
-    _BASELINE = os.path.join(os.path.dirname(MERGED_DIR), "tgapi-panel", "main.py")
-    if os.path.exists(_BASELINE):
-        import difflib
-        orig = open(_BASELINE, encoding="utf-8").read().splitlines()
-        new = src.splitlines()
-        diff = list(difflib.unified_diff(orig, new, lineterm=""))
-        import re as _re
-        # Deploy-ease round: the ~1940-line inline base64 icon moved to
-        # icon.png; those pure-base64 literal lines are an intentional
-        # extraction, not deleted panel code.
-        _b64_line = _re.compile(r'^\s*"[A-Za-z0-9+/=]{20,}"\s*$')
-        removed = [ln[1:] for ln in diff
-                   if ln.startswith("-") and not ln.startswith("---") and ln[1:].strip()
-                   and not _b64_line.match(ln[1:])]
-        added = [ln[1:] for ln in diff
-                 if ln.startswith("+") and not ln.startswith("+++") and ln[1:].strip()]
-        # Lines the panel-port + push rounds intentionally rewrote (the tab
-        # note and docstring, the sustain/probe read-only blocks, the guard
-        # GET branch, admin_scripts' return): replacements, not deletions.
-        ALLOWED_REWRITES = [
-            # Open-source copy: SERVER_PORT reads PORT from the env.
-            "SERVER_PORT = 8000",
-            "仍在 Telegram Bot 里操作",
-            "Decisions act immediately in-process",
-            "decide_* coroutines on main_loop",
-            "asyncio.run_coroutine_threadsafe(",
-            "have no Worker endpoint in step 1",
-            "the tab shows their status read-only",
-            "# Sustain (read-only)",
-            'sustain_line = "持续Flood',
-            '"{0}={1}".format(k, v)',
-            "sustain_html = '<div class=\"small\">{0}</div>'.format(sustain_line)",
-            "持续Flood：未启用",
-            "# Flood probe.",
-            "'<div class=\"small\">{6}</div>'",
-            "return head + note + body",
-            "return head + note + '<section",
-            "content = guard_page_html()",
-            "return scripts + extra",
-            "return scripts + PUSH_SCRIPT + extra",
-            # Amendment 6: the four time.localtime() display lines were
-            # rewritten to fmt_time_taipei (Asia/Taipei); replacements, not
-            # deletions.
-            'time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(value))',
-            # nav shaping round: bulk-tag form now uses submitAdminForm(form)
-            # so the POST goes through fetch+go instead of a plain form.submit().
-            "form.submit();",
-            # Mini App panel round: admin_sessions became a dict
-            # (token -> tgid) with _mint/_revoke helpers, so the set
-            # literal, .discard/.add and the inline token mint are gone.
-            "admin_sessions = set()",
-            "admin_sessions.discard(token)",
-            "token = secrets.token_urlsafe(32)",
-            "admin_sessions.add(token)",
-            'time.strftime("%m-%d %H:%M", time.localtime(ts))',
-            'time.strftime("%Y-%m-%d", time.localtime(ts))',
-            'time.strftime("%m-%d %H:%M", time.localtime(pu / 1000))',
-            # Safe-area round: COMMON_STYLE gained a body:not(.admin)
-            # safe-area top-padding rule (denied/simple pages no longer sit
-            # under the status bar in the fullscreen Mini App).
-            "body.admin{padding:0;display:block}",
-            # 授权管理 round: account enumeration is scope-filtered in place.
-            "accounts = list_accounts()",
-            "for meta in list_accounts():",
-            "items += '<div class=\"item\"><div class=\"item-top\"><div class=\"item-phone\">{0}</div>",
-            "account_ids = posted_account_ids(data)",
-            "for m in list_accounts()",
-            # Drag-sort round: list_accounts returns the saved order.
-            "return [item[1] for item in records]",
-            # Deploy-ease round: inline base64 icon extracted to icon.png.
-            "ICON_PNG_B64 = (",
-            "ICON_PNG_BYTES = base64.b64decode(ICON_PNG_B64)",
-        ]
-        bad_removed = [ln for ln in removed
-                       if ln[:40] not in "\n".join(new)
-                       and not any(frag in ln for frag in ALLOWED_REWRITES)]
-        check("panel regression: no original line was deleted (only edited)",
-              bad_removed == [], bad_removed[:5])
-        # The panel-port + push rounds added the tab controls, the push
-        # stack and the list/detail views; step 2 added the bot lifecycle
-        # (polling supervision, offset persistence, wake wiring, Mini App
-        # routing, ~200 lines); Amendment 6 added the Taipei time helper
-        # (~30 lines); later rounds added the live pending-box polling
-        # (~20 lines) and the per-account protection-status block (~60
-        # lines). The detail-pending live polling + scroll handling round
-        # added ~86 lines. The Mini App panel round (TGID admin allow-list,
-        # GET /app entry, POST /api/panel-auth, dashboard admin section,
-        # Telegram fullscreen + BackButton script) added ~150 lines.
-        # The bound is a tripwire against an accidental rewrite, not a
-        # design limit — bump it when a round intentionally grows the
-        # integration. The 授权管理 round (scope storage + visibility
-        # filtering on every entry point + dashboard list tools) added
-        # ~300 lines. The drag-sort round (order storage + save endpoint
-        # + drag script + handles) added ~240 lines. The order-split +
-        # 授权管理 trio round (independent dashboard/guard orders with
-        # legacy migration, authz search/mask/expand) added ~190 lines.
-        check("panel regression: additions stay bounded (integration only)",
-              len(added) < 3300, len(added))
+    import difflib
+    orig = open("/home/hatch/workspace/tgapi-panel/main.py", encoding="utf-8").read().splitlines()
+    new = src.splitlines()
+    diff = list(difflib.unified_diff(orig, new, lineterm=""))
+    import re as _re
+    # Deploy-ease round: the ~1940-line inline base64 icon moved to
+    # icon.png; those pure-base64 literal lines are an intentional
+    # extraction, not deleted panel code.
+    _b64_line = _re.compile(r'^\s*"[A-Za-z0-9+/=]{20,}"\s*$')
+    removed = [ln[1:] for ln in diff
+               if ln.startswith("-") and not ln.startswith("---") and ln[1:].strip()
+               and not _b64_line.match(ln[1:])]
+    added = [ln[1:] for ln in diff
+             if ln.startswith("+") and not ln.startswith("+++") and ln[1:].strip()]
+    # Lines the panel-port + push rounds intentionally rewrote (the tab
+    # note and docstring, the sustain/probe read-only blocks, the guard
+    # GET branch, admin_scripts' return): replacements, not deletions.
+    ALLOWED_REWRITES = [
+        # Open-source copy: SERVER_PORT reads PORT from the env.
+        "SERVER_PORT = 8000",
+        "仍在 Telegram Bot 里操作",
+        "Decisions act immediately in-process",
+        "decide_* coroutines on main_loop",
+        "asyncio.run_coroutine_threadsafe(",
+        "have no Worker endpoint in step 1",
+        "the tab shows their status read-only",
+        "# Sustain (read-only)",
+        'sustain_line = "持续Flood',
+        '"{0}={1}".format(k, v)',
+        "sustain_html = '<div class=\"small\">{0}</div>'.format(sustain_line)",
+        "持续Flood：未启用",
+        "# Flood probe.",
+        "'<div class=\"small\">{6}</div>'",
+        "return head + note + body",
+        "return head + note + '<section",
+        "content = guard_page_html()",
+        "return scripts + extra",
+        "return scripts + PUSH_SCRIPT + extra",
+        # Amendment 6: the four time.localtime() display lines were
+        # rewritten to fmt_time_taipei (Asia/Taipei); replacements, not
+        # deletions.
+        'time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(value))',
+        # nav shaping round: bulk-tag form now uses submitAdminForm(form)
+        # so the POST goes through fetch+go instead of a plain form.submit().
+        "form.submit();",
+        # Mini App panel round: admin_sessions became a dict
+        # (token -> tgid) with _mint/_revoke helpers, so the set
+        # literal, .discard/.add and the inline token mint are gone.
+        "admin_sessions = set()",
+        "admin_sessions.discard(token)",
+        "token = secrets.token_urlsafe(32)",
+        "admin_sessions.add(token)",
+        'time.strftime("%m-%d %H:%M", time.localtime(ts))',
+        'time.strftime("%Y-%m-%d", time.localtime(ts))',
+        'time.strftime("%m-%d %H:%M", time.localtime(pu / 1000))',
+        # Safe-area round: COMMON_STYLE gained a body:not(.admin)
+        # safe-area top-padding rule (denied/simple pages no longer sit
+        # under the status bar in the fullscreen Mini App).
+        "body.admin{padding:0;display:block}",
+        # 授权管理 round: account enumeration is scope-filtered in place.
+        "accounts = list_accounts()",
+        "for meta in list_accounts():",
+        "items += '<div class=\"item\"><div class=\"item-top\"><div class=\"item-phone\">{0}</div>",
+        "account_ids = posted_account_ids(data)",
+        "for m in list_accounts()",
+        # Drag-sort round: list_accounts returns the saved order.
+        "return [item[1] for item in records]",
+        # Deploy-ease round: inline base64 icon extracted to icon.png.
+        "ICON_PNG_B64 = (",
+        "ICON_PNG_BYTES = base64.b64decode(ICON_PNG_B64)",
+    ]
+    bad_removed = [ln for ln in removed
+                   if ln[:40] not in "\n".join(new)
+                   and not any(frag in ln for frag in ALLOWED_REWRITES)]
+    check("panel regression: no original line was deleted (only edited)",
+          bad_removed == [], bad_removed[:5])
+    # The panel-port + push rounds added the tab controls, the push
+    # stack and the list/detail views; step 2 added the bot lifecycle
+    # (polling supervision, offset persistence, wake wiring, Mini App
+    # routing, ~200 lines); Amendment 6 added the Taipei time helper
+    # (~30 lines); later rounds added the live pending-box polling
+    # (~20 lines) and the per-account protection-status block (~60
+    # lines). The detail-pending live polling + scroll handling round
+    # added ~86 lines. The Mini App panel round (TGID admin allow-list,
+    # GET /app entry, POST /api/panel-auth, dashboard admin section,
+    # Telegram fullscreen + BackButton script) added ~150 lines.
+    # The bound is a tripwire against an accidental rewrite, not a
+    # design limit — bump it when a round intentionally grows the
+    # integration. The 授权管理 round (scope storage + visibility
+    # filtering on every entry point + dashboard list tools) added
+    # ~300 lines. The drag-sort round (order storage + save endpoint
+    # + drag script + handles) added ~240 lines. The order-split +
+    # 授权管理 trio round (independent dashboard/guard orders with
+    # legacy migration, authz search/mask/expand) added ~190 lines.
+    # 验证码默认处理方案 round (scheme form + sync confirm) ~90 lines.
+    # 取消勾选立刻同步取消 round (code_unsync endpoint + onchange) ~15 lines.
+    check("panel regression: additions stay bounded (integration only)",
+          len(added) < 3500, len(added))
 
 
 # --------------------------------------- trusted sessions: official-app style
@@ -1646,8 +1641,11 @@ def test_backend_guard_methods():
     check("backend settings alerts switch",
           be.update_settings(P, alerts_enabled=False) is True
           and be.fetch_pending()["per_account"][P]["settings"]["alerts_enabled"] is False)
-    check("backend settings validation rejects 5s",
-          be.update_settings(P, auto_code_after=5) is False)
+    check("backend settings accepts 5s countdown",
+          be.update_settings(P, auto_code_after=5) is True
+          and be.fetch_pending()["per_account"][P]["settings"]["auto_code_after"] == 5)
+    check("backend settings validation rejects 3601s",
+          be.update_settings(P, auto_code_after=3601) is False)
     check("backend pause round-trip",
           be.set_pause(P, True) is True
           and be.fetch_pending()["per_account"][P]["settings"]["pause_until"] == -1)
@@ -1964,7 +1962,7 @@ class _FakeGuardBackend:
         self.calls = []
         self.ok = True
 
-    def update_settings(self, phone, auto_code_after=None, auto_revoke_after=None, alerts_enabled=None):
+    def update_settings(self, phone, auto_code_after=None, auto_revoke_after=None, alerts_enabled=None, **kw):
         self.calls.append(("update_settings", phone, auto_code_after, auto_revoke_after, alerts_enabled))
         return self.ok
 
@@ -1972,8 +1970,8 @@ class _FakeGuardBackend:
         self.calls.append(("set_pause", phone, paused))
         return self.ok
 
-    def set_sustain(self, phone, action, minutes=None, mode="once"):
-        self.calls.append(("set_sustain", phone, action, minutes, mode))
+    def set_sustain(self, phone, action, minutes=None, mode="once", total=1):
+        self.calls.append(("set_sustain", phone, action, minutes, mode, total))
         return self.ok
 
     def remove_account(self, phone):
@@ -2064,7 +2062,7 @@ def test_guard_post_handlers():
         check("post settings: unit suffix redirects", out.get("url") == "/admin/guard?account=" + P, out)
         out = _drive_post("/admin/guard/settings", {"phone": P, "field": "auto_code_after", "seconds": "61m"})
         check("post settings: out-of-range re-renders with an error",
-              out.get("kind") == "html" and "60–3600" in out.get("body", ""), out.get("body", "")[:200])
+              out.get("kind") == "html" and "0–3600" in out.get("body", ""), out.get("body", "")[:200])
         check("post settings: out-of-range does not save",
               not any(c[0] == "update_settings" and c[2] == 3660 for c in fake.calls), fake.calls)
         out = _drive_post("/admin/guard/settings", {"phone": P, "field": "auto_code_after", "seconds": "soon"})
@@ -2076,16 +2074,16 @@ def test_guard_post_handlers():
         out = _drive_post("/admin/guard/pause", {"phone": P, "paused": "1"})
         check("post pause: redirect to detail", out.get("url") == "/admin/guard?account=" + P, out)
         check("post pause: backend got paused=True", ("set_pause", P, True) in fake.calls, fake.calls)
-        out = _drive_post("/admin/guard/sustain", {"phone": P, "action": "on", "seconds": "30m"})
-        check("post sustain: 30m -> 30 minutes",
-              ("set_sustain", P, "on", 30, "once") in fake.calls, fake.calls)
+        out = _drive_post("/admin/guard/sustain", {"phone": P, "action": "on", "seconds": "30m", "count": "3"})
+        check("post sustain: 30m x3 -> count mode",
+              ("set_sustain", P, "on", 30, "count", 3) in fake.calls, fake.calls)
         out = _drive_post("/admin/guard/sustain", {"phone": P, "action": "on", "seconds": "90"})
         check("post sustain: 90s rejected (not a multiple of 60)",
               out.get("kind") == "html" and "60 的倍数" in out.get("body", ""), out.get("body", "")[:200])
         check("post sustain: 90s does not save",
               not any(c[0] == "set_sustain" and c[3] == 1 for c in fake.calls), fake.calls)
         out = _drive_post("/admin/guard/sustain", {"phone": P, "action": "off"})
-        check("post sustain: off calls the backend", ("set_sustain", P, "off", None, "once") in fake.calls, fake.calls)
+        check("post sustain: off calls the backend", ("set_sustain", P, "off", None, "once", 1) in fake.calls, fake.calls)
         out = _drive_post("/admin/guard/remove", {"phone": P})
         check("post remove: first click redirects to the confirm URL",
               out.get("kind") == "redirect"
@@ -2305,22 +2303,15 @@ async def test_bot_commands_through_backend():
     check("wired bot: /status lists the backend account",
           "主号" in api.sent_texts()[-1] and "尾号 4000" in api.sent_texts()[-1],
           api.sent_texts()[-1])
-    await bot.handle_update(_bot_msg("/set_guard 120", 2))
-    check("wired bot: /set_guard reaches the backend state",
-          be.fetch_pending()["per_account"][P]["settings"]["auto_code_after"] == 120)
+    await bot.handle_update(_bot_msg("/alert_off", 2))
+    check("wired bot: /alert_off reaches the backend state",
+          be.fetch_pending()["per_account"][P]["settings"]["alerts_enabled"] is False)
     await bot.handle_update(_bot_msg("/pause_guard", 3))
     check("wired bot: /pause_guard pauses in backend state",
           be.fetch_pending()["per_account"][P]["settings"]["pause_until"] == -1)
     await bot.handle_update(_bot_msg("/resume_guard", 4))
     check("wired bot: /resume_guard resumes in backend state",
           be.fetch_pending()["per_account"][P]["settings"]["pause_until"] == 0)
-    await bot.handle_update(_bot_msg("/sustain_flood_on", 5))
-    await bot.handle_update(_bot_cb("sustain_flood_on:30:" + P, 6))
-    check("wired bot: sustain picker callback sets sustain in backend state",
-          (be.fetch_pending()["per_account"][P]["sustain"] or {}).get("minutes") == 30)
-    await bot.handle_update(_bot_msg("/sustain_flood_off", 7))
-    check("wired bot: /sustain_flood_off clears sustain in backend state",
-          be.fetch_pending()["per_account"][P]["sustain"] is None)
     be.report_code_alert(P, "e9")
     await bot.handle_update(_bot_cb("code_allow:" + P + ":e9", 8))
     ev = be.fetch_pending()["per_account"][P]["code_events"][0]
@@ -2494,6 +2485,10 @@ def test_miniapp_panel():
               and 'document.body.style.paddingTop' in PANEL.TG_MINIAPP_SCRIPT
               and 'onEvent("viewportChanged",function(){tgApplySafeArea();tgApplyChromeColor();})' in PANEL.TG_MINIAPP_SCRIPT
               and 'if(top<100)top=100' in PANEL.TG_MINIAPP_SCRIPT)
+        check("panel script: Mini App hides the push notification switch",
+              "function tgHidePush" in PANEL.TG_MINIAPP_SCRIPT
+              and "tgHidePush()" in PANEL.TG_MINIAPP_SCRIPT
+              and '".push-switch,.push-label,.sidebar-bottom"' in PANEL.TG_MINIAPP_SCRIPT)
         check("panel script: Mini App chrome color follows rendered --bg (status bar readable)",
               "function tgApplyChromeColor" in PANEL.TG_MINIAPP_SCRIPT
               and 'getPropertyValue("--bg")' in PANEL.TG_MINIAPP_SCRIPT
@@ -2509,10 +2504,6 @@ def test_miniapp_panel():
               and 'onEvent("viewportChanged",function(){tgApplySafeArea();tgApplyChromeColor();})' in PANEL.TG_MINIAPP_SCRIPT)
         check("panel entry: /app sets dark header color before redirect",
               'tg.setHeaderColor("#0b0d12")' in PANEL.MINIAPP_PANEL_HTML)
-        check("panel script: Mini App hides the push notification switch",
-              "function tgHidePush" in PANEL.TG_MINIAPP_SCRIPT
-              and "tgHidePush()" in PANEL.TG_MINIAPP_SCRIPT
-              and '".push-switch,.push-label,.sidebar-bottom"' in PANEL.TG_MINIAPP_SCRIPT)
         check("code page: account code view has an in-page back button to the dashboard",
               "\u2190 \u8fd4\u56de\u4eea\u8868\u76d8" in PANEL.GETCODE_TEMPLATE
               and 'href="/admin"' in PANEL.GETCODE_TEMPLATE
@@ -3168,7 +3159,7 @@ def test_guard_detail_protection_status():
         _snap(per)
         detail = PANEL.guard_page_html(account=P)
         check("protection status: frozen shows 进行中",
-              "Flood 保护进行中" in detail and "冻结二级密码" in detail, detail[:200])
+              "Flood 保护进行中" in detail and "Flood保护" in detail, detail[:200])
         check("protection status: block sits before trusted sessions",
               detail.index("保护状态") < detail.index("已信任会话"))
         _ps = PANEL._guard_protection_status_html({"paused": True, "pause_until": -1})
@@ -3831,7 +3822,7 @@ def test_authz_scope():
     G.BACKEND = GB.GuardianBackend("https://tg-guardian.example.workers.dev", "TOK", "999")
     os.environ["OWNER_ID"] = "999"
     OWNER, OWN, ALL = 999, 555, 777
-    P_OWNER, P_OWN, P_ALL = "8613900139009", "8613800138001", "8613800138002"
+    P_OWNER, P_OWN, P_ALL = "8613800138123", "8613800138001", "8613800138002"
     try:
         def _meta(aid, phone, tag, added_by):
             with open(os.path.join(panel_tmp, aid + ".session"), "wb") as fh:
@@ -3860,7 +3851,7 @@ def test_authz_scope():
               and [m["id"] for m in PANEL._visible_metas(OWN, _all_metas)] == ["acc-own"]
               and PANEL._visible_metas(424242, _all_metas) == [])
         check("authz: mask format",
-              PANEL.mask_display_phone({"phone": P_OWNER}) == "+86-139****9009",
+              PANEL.mask_display_phone({"phone": P_OWNER}) == "+86-138****8123",
               PANEL.mask_display_phone({"phone": P_OWNER}))
 
         # dashboard as own-scope user: filtered list + total, no authz section
@@ -4564,6 +4555,41 @@ def test_form_200_page_not_swallowed():
           and 'if(!r.redirected){alert("Request failed' not in src)
 
 test_form_200_page_not_swallowed()
+
+def test_code_invalidate_scheme():
+    # Official extraction: 5-7 digits, dashes stripped, long numbers ignored.
+    check("invalidate: extract plain code",
+          G._extract_login_codes("Login code: 12345. Do not give") == ["12345"])
+    check("invalidate: extract dashed 7-digit code",
+          G._extract_login_codes("验证码 123-4567，请勿转发") == ["1234567"])
+    check("invalidate: long number is not a code",
+          G._extract_login_codes("phone 447700903700") == [])
+    # Breaker: threshold-th invalidation trips, then history clears.
+    acct = G.Acct("447700906001")
+    st = {"code_breaker_window_min": 10, "code_breaker_threshold": 2}
+    check("breaker: first invalidation does not trip",
+          G._record_invalidation(acct, st) is False)
+    check("breaker: second invalidation trips",
+          G._record_invalidation(acct, st) is True)
+    check("breaker: history cleared after trip",
+          G._record_invalidation(acct, st) is False)
+    check("breaker: threshold 0 disables",
+          G._record_invalidation(acct, {"code_breaker_window_min": 10,
+                                        "code_breaker_threshold": 0}) is False)
+    # Panel scheme section sits between pending codes and Flood, with
+    # the sync checkbox and confirm prompt.
+    src = open(os.path.join(MERGED_DIR, "main.py"), encoding="utf-8").read()
+    check("scheme: panel section + sync checkbox + confirm",
+          "验证码默认处理" in src and "同步到其他账号" in src
+          and "立即同步到其他账号" in src and "code_scheme" in src
+          and src.index('id="guard-pending-codes"') < src.index("'{18}'")
+          < src.index("'{10}{11}'"))
+    gsrc = open(os.path.join(MERGED_DIR, "guardian.py"), encoding="utf-8").read()
+    check("invalidate: official API wired, codes never logged",
+          "InvalidateSignInCodesRequest(codes=codes)" in gsrc)
+
+test_code_invalidate_scheme()
+
 
 print("\ntest_merged: %d passed, %d failed" % (passed, failed))
 shutil.rmtree(_TMP, ignore_errors=True)
