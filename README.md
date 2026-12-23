@@ -1,5 +1,7 @@
 # TG Guardian 面板版 — 接码面板 + Telegram 账号安全守护
 
+简体中文 | [English](README.en.md)
+
 作者：TG https://t.me/ziixiix
 
 一个进程同时做两件事：Telegram 接码面板（收验证码、管理会话）和 TG Guardian 反登录守护（看住你的账号，有人异地登录或盗用验证码时立刻提醒你，一键放行、踢掉，或让验证码直接失效）。不用 Cloudflare，所有东西都在你自己的服务器上跑。
@@ -96,7 +98,8 @@ Telegram 登录分两步：先请求验证码（发到你的 Telegram 应用内�
 
 | 文件 | 职责 |
 |---|---|
-| `README.md` | 项目说明（本文件） |
+| `README.md` | 项目说明（本文件，中文） |
+| `README.en.md` | 项目说明（英文版） |
 | `DEPLOY.md` | 部署教程：自有服务器一步步部署与常见问题 |
 | `LICENSE` | 开源协议（MIT） |
 
