@@ -1,6 +1,6 @@
 """guardian.py — 反登录守护核心：新设备登录监测、Flood/2FA 保护与处置
 
-TG Guardian Monitor — merged into the tgapi panel (v0.7.1)
+TG Guardian Monitor — merged into the tgapi panel (v0.7.2)
 Author: TG https://t.me/ziixiix
 - v0.6.0-panel.1: MERGED into the tgapi code panel process (step 1). The
   guardian logic now runs as a module inside the panel, on the panel's own
@@ -20,12 +20,12 @@ Author: TG https://t.me/ziixiix
 - v0.5.32: 一次性表单登录提速（配合 Worker v1.4.38）——添加页面改成接码面板式静态表单：验证码和二级密码一次提交，记录带密码时监控端在同一次处理里直接试二级密码（对了当场完成，不再先报 awaiting_2fa 等第二轮提交）；提交唤醒带 onboard_submit 指令点名记录，监控端按指令重试读 /pending（最多 4 次、每次隔 2 秒）直到看见 code_received/password_received 立刻处理，不再被 KV 同步延迟拖到下一轮 120 秒轮询；添加流程进行中（记录创建 15 分钟内）主循环改每 5 秒轮询兜底，空闲时仍是 120 秒。
 - v0.5.31: Mini App 扫码登录——添加账号改走机器人里的 Mini App 页面（配合 Worker v1.4.34）：添加记录带 via="miniapp" 时，扫码二维码不再发聊天照片，改把 PNG 经 /onboard-status 回报给 Worker、由页面显示（聊天不刷屏，二维码只出现在页面里）；唤醒指令本身不带记录字段，扫码任务开始前先用一次 /pending 读确认 via。短信验证码流程和旧记录（无 via）行为不变。
 - v0.5.30: 修待确认设备记录挂死——监控端处理完设备决定（放行/自动注销）从不回写 Worker，暂停期间没处理的记录在会话消失或监控重启重建基线后与本地名单脱节，KV 里永远停在待确认、/status 一直显示（2026-11-28 主账号 3 条 11-25/26 的记录卡了 3 天）。新增 POST /device-decision 回写：决定执行完立刻回写，check_once 丢弃已消失的待确认时回写 gone，每轮轮询再对账兜底（KV 还挂 pending 但本地名单没有的：已在基线→allow、否则→gone；记录太新或本地状态为空时跳过）。配合 Worker v1.4.32。
-- v0.5.29: 修恢复保护后积压告警瞬间齐发（2026-11-27 恢复保护后主账号连跑两次 Flood、触发次数第 3/4 次叠加、恢复估算被抬到 6 小时）：暂停期间沉默计时冻结——恢复保护时给暂停前积压的验证码/新设备告警重新计满沉默窗口（rebase_at），不再一恢复就按超时自动冻结/注销；同一账号 10 分钟内已触发过 Flood 的，后续自动冻结合并跳过，不再叠加触发次数。手动点的按钮不受影响。Worker 不变。
+- v0.5.29: 修恢复保护后积压告警瞬间齐发（2026-11-27 恢复保护后主账号连跑两次 Flood、触发次数第 3/4 次叠加、恢复估算被抬到 6 小时）：暂停期间沉默计时冻结——恢复保护时给暂停前积压的验证码/新设备告警重新计满沉默窗口（rebase_at），不再一恢复就按超时自动触发Flood保护/注销；同一账号 10 分钟内已触发过 Flood 的，后续自动触发Flood保护合并跳过，不再叠加触发次数。手动点的按钮不受影响。Worker 不变。
 - v0.5.28: 短信登录唤醒带指令——点「短信登录」后唤醒消息直接带 onboard_code 指令，监控端收到就发验证码，不再等 KV 同步到 /pending（修 2026-11-24 点短信登录后验证码一直没发、发 /code 被拒的问题）；/code 接受 pending_send 状态的记录，/code 和 /2fa 提交后也立刻唤醒监控端。配合 Worker v1.4.30。
 - v0.5.27: 扫码登录唤醒带指令——点「扫码登录」后唤醒消息直接带 onboard_qr 指令，监控端收到就启动扫码任务发二维码，不再等 KV 同步到 /pending（修 2026-11-23 点扫码后唤醒轮询读到旧状态、二维码一直没发的问题）；停止按钮、/stop_qr、/cancel_add 带 onboard_qr_stop 指令，扫码任务立刻停。配合 Worker v1.4.29。
 - v0.5.26: 修扫码登录点「停止扫码登录」后还继续发二维码——唤醒消息到达时立刻跑一次添加账号检查（不再只等主循环下一轮），扫码循环每发一张新二维码前先确认添加记录还在（记录没了/被取消就立刻停）；配合 Worker v1.4.26 的 /stop_qr 文字指令。
 - v0.5.25: 扫码登录添加账号——/add_account 可选短信登录或扫码登录（扫码需两个设备，二维码 30 秒有效、过期自动刷新最多 10 次，照片下有「停止扫码登录」按钮）；扫码在后台任务里跑，不挡主循环；扫错账号自动退出。
-- v0.5.24: 暂停保护：/pause_guard [账号] [分钟] 暂停自动注销/自动冻结/持续Flood触发（告警照常发、按钮手动点照常生效），/resume_guard 恢复；pause_until 存在 Worker 设置里随 /pending 下发（-1=一直暂停，毫秒时间戳=到点自动恢复并提醒「保护已恢复」）。
+- v0.5.24: 暂停保护：/pause_guard [账号] [分钟] 暂停自动注销/自动触发Flood保护/持续Flood触发（告警照常发、按钮手动点照常生效），/resume_guard 恢复；pause_until 存在 Worker 设置里随 /pending 下发（-1=一直暂停，毫秒时间戳=到点自动恢复并提醒「保护已恢复」）。
 - v0.5.22: 会话失效自愈——connect 遇到 AuthKeyDuplicated（同一会话在两个 IP 同时使用被 Telegram 作废）不再崩溃循环，改成告警「会话失效」等主人 /remove_account + /add_account 重新登录；心跳顺带把当前会话的 StringSession 存到 Worker KV，启动时优先用 KV 里的会话恢复（无状态部署重启不丢会话，环境变量只作种子）。
 - v0.5.23: 修重新登录被死会话挡住——/add_account 时若账号还挂着一个未授权的旧会话（比如已被作废的种子会话），先把它丢弃再建全新会话发验证码，不再拿死会话去请求验证码报 AuthKeyDuplicated。
 - v0.5.6: “二级密码保护”全部改称 Flood保护。
@@ -148,7 +148,7 @@ Author: TG https://t.me/ziixiix
   run_freeze) is REMOVED at the owner's request: it polls verification
   codes (sends a code request and enters wrong codes), which the owner
   heard is unsafe. Code decisions are now two-way: ✅ 同意 (allow) /
-  🔒 拒绝·冻结二级密码 (deny_2fa, the 2FA / Flood protection only).
+  🔒 拒绝·Flood保护 (deny_2fa, the 2FA / Flood protection only).
   No reply in 5 min auto-runs the 2FA protection ONLY. The /code-freeze
   report mode is always "2fa".
 - v0.4.6: 2FA protection -- a throwaway client requests ONE fresh code,
@@ -212,6 +212,11 @@ from telethon.tl.functions.account import (
     GetPasswordRequest,
     ResetAuthorizationRequest,
 )
+try:
+    # 官方让登录验证码失效的接口（Layer 225）；旧版 Telethon 没有时降级。
+    from telethon.tl.functions.account import InvalidateSignInCodesRequest
+except Exception:  # noqa: BLE001
+    InvalidateSignInCodesRequest = None
 from telethon.tl.functions.auth import CheckPasswordRequest
 
 logging.basicConfig(
@@ -221,7 +226,7 @@ logging.basicConfig(
 log = logging.getLogger("tg-guardian-mtproto")
 
 
-VERSION = "v0.7.1"
+VERSION = "v0.7.2"
 
 def norm_phone(p) -> str:
     """Digits-only phone. The Worker normalizes phones to digits-only,
@@ -360,18 +365,32 @@ WRONG_2FA_PASSWORD = "tg-guardian-wrong-2fa-00000"
 TWOFA_MAX_ATTEMPTS = 5
 TWOFA_CODE_WAIT_SECONDS = 90
 
-_CODE_RE = re.compile(r"\d{5,6}")
+# 官方定义：5-7 位数字，可夹带或尾随任意个 "-"（截图/转发时客户端
+# 应提取后调 account.invalidateSignInCodes，提取时去掉 "-"）。
+_CODE_RE = re.compile(r"(?<!\d)(?:\d-*){5,7}(?!\d)")
+
+
+def _extract_login_codes(text: str) -> list:
+    """Extract login codes from a 777000 message (official definition:
+    5-7 decimal digits, optionally interleaved/followed by "-").
+    Digits are returned to the caller only — never logged or stored."""
+    out = []
+    for m in _CODE_RE.finditer(text or ""):
+        code = m.group(0).replace("-", "")
+        if 5 <= len(code) <= 7 and code not in out:
+            out.append(code)
+    return out
 
 
 def _looks_like_login_code(text: str) -> bool:
     """True if a 777000 message is a login-code delivery. The code digits
     are never logged or forwarded anywhere. The handler is already
     restricted to sender 777000 (Telegram's own login-code account), so a
-    5-6 digit code is enough — requiring a Chinese/English keyword used
+    5-7 digit code is enough — requiring a Chinese/English keyword used
     to silently reject code messages in other languages (v0.5.4)."""
     if not text:
         return False
-    return bool(_CODE_RE.search(text))
+    return bool(_extract_login_codes(text))
 
 
 class Acct:
@@ -609,7 +628,7 @@ def report_onboard_qr(phone: str, png: bytes) -> None:
 
 def report_code_alert(acct: Acct, event_id: int) -> bool:
     """Report a login-code request to the Worker; the Worker sends the owner
-    an alert with ✅ 同意 / 🔒 拒绝·冻结二级密码
+    an alert with ✅ 同意 / 🔒 拒绝·Flood保护
     buttons. Returns True if accepted."""
     return BACKEND.report_code_alert(acct.phone, event_id)
 
@@ -640,6 +659,12 @@ def alert_code_request(acct: Acct, event_id: int) -> None:
     try:
         refresh_pending()
     except Exception:
+        pass
+    # 紧急状态（倒计时 0）：不等下一轮轮询，立刻按默认处理执行。
+    # process_code_events 内部会再核对倒计时/暂停，非紧急时是空转。
+    try:
+        asyncio.get_running_loop().create_task(_emergency_code_check(acct))
+    except RuntimeError:
         pass
     if reported:
         return  # Worker sent the button alert; nothing more to do here
@@ -690,6 +715,7 @@ DIRECT_KINDS = {
     "revoke": "device",
     "code_allow": "code",
     "code_deny_2fa": "code",
+    "code_deny_invalidate": "code",
     "code_deny": "code",
     "onboard_qr": "onboard",
     "onboard_qr_stop": "onboard",
@@ -851,9 +877,13 @@ async def execute_directive(kind: str, phone: str, ident: str, data: dict | None
             if data and ident not in known_ids and ident not in acct.freeze_done:
                 log.warning("[%s] Direct %s %s: unknown code event, skipping.", phone, kind, ident)
                 return True
-            if kind not in ("code_deny_2fa", "code_deny", "code_deny_code"):
+            if kind not in ("code_deny_2fa", "code_deny", "code_deny_code",
+                            "code_deny_invalidate"):
                 return False
-            done = await apply_code_decision(acct, ident)
+            done = await apply_code_decision(
+                acct, ident,
+                action="invalidate" if kind == "code_deny_invalidate" else "flood",
+                settings=settings_from(per))
     except Exception as exc:  # noqa: BLE001 - a failed direct run must not kill the loop; the poll retries it
         log.warning("[%s] Direct %s %s failed, leaving it to the /pending poll: %s", phone, kind, ident, exc)
         return False
@@ -918,9 +948,9 @@ def make_code_handler(acct: Acct):
             # alerts are suppressed. The digits live in memory only, are never
             # logged, and are cleared after one use.
             if acct.capture_active and _looks_like_login_code(text):
-                m = _CODE_RE.search(text)
-                if m:
-                    acct.captured_code = m.group(0)
+                codes = _extract_login_codes(text)
+                if codes:
+                    acct.captured_code = codes[0]
                 # Mark it seen: the backup poll must never re-alert on a
                 # code the monitor requested itself (2FA flow / flood probe).
                 msg_id = getattr(event, "id", None)
@@ -1584,7 +1614,15 @@ def settings_from(per: dict) -> dict:
             v = int(raw.get(key, fallback))
         except (TypeError, ValueError):
             return fallback
-        return v if 60 <= v <= 3600 else fallback
+        # 两个倒计时都是 0-3600 任意秒数（0=立刻执行）
+        return v if 0 <= v <= 3600 else fallback
+
+    def _int_range(key, fallback, lo, hi):
+        try:
+            v = int(raw.get(key, fallback))
+        except (TypeError, ValueError):
+            return fallback
+        return v if lo <= v <= hi else fallback
 
     def _pause_until():
         try:
@@ -1598,6 +1636,13 @@ def settings_from(per: dict) -> dict:
         "auto_revoke_after": _seconds("auto_revoke_after", AUTO_REVOKE_AFTER),
         "alerts_enabled": raw.get("alerts_enabled", True) is not False,
         "pause_until": _pause_until(),
+        "code_action": raw.get("code_action") if raw.get("code_action") in (
+            "flood", "invalidate") else "flood",
+        "code_breaker_window_min": _int_range(
+            "code_breaker_window_min", 10, 1, 1440),
+        "code_breaker_threshold": _int_range(
+            "code_breaker_threshold", 3, 0, 20),
+        "code_sync": raw.get("code_sync") is True,
     }
 
 
@@ -1632,25 +1677,117 @@ def mark_code_allowed(acct: Acct, event_id: str) -> bool:
     return True
 
 
-async def apply_code_decision(acct: Acct, event_id: str, auto: bool = False, auto_code_after: int = AUTO_CODE_AFTER) -> bool:
-    """Run the 2FA (Flood) protection for a decided code event.
 
-    Shared by the /pending poll path (process_code_events) and the direct
-    wake-up path (execute_directive). Marks the event processed (local
-    state + in-memory set) so a later /pending delivery of the same
-    decision is a no-op. Returns True if the protection ran. The
-    wrong-code freeze is removed (it polls verification codes).
-    """
+async def invalidate_login_code(acct: Acct, event_id: str) -> dict:
+    """让这条 777000 里的登录验证码失效（官方
+    account.invalidateSignInCodes）。按消息 ID 回读原文提取验证码，
+    数字只在内存里过一遍：不存、不记日志、不发给任何人。
+    Returns {"ok": bool, "detail": str}."""
+    if InvalidateSignInCodesRequest is None:
+        return {"ok": False, "detail": "当前 Telethon 版本不支持失效接口"}
+    if acct.client is None:
+        return {"ok": False, "detail": "守护会话不在线"}
+    try:
+        msg_id = int(event_id)
+    except (TypeError, ValueError):
+        return {"ok": False, "detail": "找不到对应的验证码消息"}
+    try:
+        msg = await acct.client.get_messages(777000, ids=msg_id)
+    except Exception as exc:  # noqa: BLE001
+        log.warning("[%s] invalidate: read 777000 failed: %s", acct.phone, exc)
+        return {"ok": False, "detail": "读取验证码消息失败"}
+    if msg is None:
+        return {"ok": False, "detail": "验证码消息已不存在"}
+    text = getattr(msg, "raw_text", None) or getattr(msg, "text", None) or ""
+    codes = _extract_login_codes(text)
+    if not codes:
+        return {"ok": False, "detail": "消息里没提取到验证码"}
+    try:
+        await acct.client(InvalidateSignInCodesRequest(codes=codes))
+    except Exception as exc:  # noqa: BLE001 - never log the codes
+        log.warning("[%s] invalidateSignInCodes failed: %s", acct.phone, exc)
+        return {"ok": False, "detail": "失效接口调用失败"}
+    log.warning("[%s] Login code invalidated for event %s.", acct.phone, event_id)
+    return {"ok": True, "detail": "验证码已失效"}
+
+
+def _record_invalidation(acct: Acct, settings: dict) -> bool:
+    """熔断记账：记一次成功失效，返回是否达到熔断阈值（window 分钟内
+    连续失效 threshold 次）。threshold=0 表示熔断关闭。达到后清空
+    记录，避免洪水后下一条又立刻重复触发。"""
+    threshold = int(settings.get("code_breaker_threshold", 3) or 0)
+    window = int(settings.get("code_breaker_window_min", 10) or 10) * 60
+    now = time.time()
+    state = load_account_state(acct.phone)
+    hist = [float(t) for t in (state.get("code_invalidated_at") or [])
+            if isinstance(t, (int, float)) and now - float(t) <= window]
+    hist.append(now)
+    tripped = threshold > 0 and len(hist) >= threshold
+    save_account_state(acct.phone,
+                       {"code_invalidated_at": [] if tripped else hist})
+    return tripped
+
+
+async def _emergency_code_check(acct: Acct) -> None:
+    """验证码刚到时立刻跑一轮决定处理：倒计时为 0（紧急状态）时
+    process_code_events 会当场执行默认处理；否则只是空转核对。"""
+    try:
+        data = refresh_pending()
+        if data:
+            await process_code_events(acct, data)
+    except Exception as exc:  # noqa: BLE001
+        log.warning("[%s] emergency code check failed: %s", acct.phone, exc)
+
+
+async def apply_code_decision(acct: Acct, event_id: str, auto: bool = False,
+                              auto_code_after: int = AUTO_CODE_AFTER,
+                              action: str = "flood", settings: dict = None) -> bool:
+    """Execute a decided code event: action="flood" runs the 2FA
+    (Flood) protection; action="invalidate" kills the login code via
+    the official account.invalidateSignInCodes, and the circuit
+    breaker (window/threshold in settings) escalates repeated
+    invalidations to a Flood run. Marks the event processed (local
+    state + in-memory set) so a later delivery is a no-op.
+    Returns True if it ran."""
     state = load_account_state(acct.phone)
     processed = set(state.get("code_processed", [])) | acct.freeze_done
     if event_id in processed:
         return False
+    settings = settings or {}
+    if action == "invalidate":
+        res = await invalidate_login_code(acct, event_id)
+        processed.add(event_id)
+        acct.freeze_done.add(event_id)
+        save_account_state(acct.phone, {"code_processed": sorted(processed)})
+        if not res.get("ok"):
+            send_bot_alert(
+                "🚫 TG Guardian：让验证码失效失败（%s）。\n"
+                "如果不是你本人请求，去面板账号详情「待处理验证码」点「Flood保护」，或在机器人告警按钮里选「拒绝·Flood保护」。"
+                % res.get("detail", "未知原因"), acct)
+            return True
+        tripped = _record_invalidation(acct, settings)
+        if not tripped:
+            note = ("（紧急状态，验证码一出现已自动失效。）" if auto and auto_code_after == 0
+                    else "（%d 秒无回复，自动让验证码失效。）" % auto_code_after if auto
+                    else "")
+            send_bot_alert("🚫 TG Guardian：验证码已失效，对方拿到也没用了。" + note, acct)
+            return True
+        # 熔断：短时间内连续失效多次，立刻升级Flood保护（事件已标记
+        # 处理，下面直接跑洪水，不再走 processed 检查）。
+        send_bot_alert(
+            "🧨 TG Guardian：熔断触发（%d 分钟内连续失效 %d 次），"
+            "立刻启动Flood保护。"
+            % (int(settings.get("code_breaker_window_min", 10) or 10),
+               int(settings.get("code_breaker_threshold", 3) or 3)), acct)
+        action = "flood"
+        auto = False
     auto_minutes = auto_code_after // 60
     log.warning("[%s] Owner decision on code request %s: freeze 2FA.", acct.phone, event_id)
     doing = "🧊 TG Guardian：正在处理，过程中如果再收到验证码消息，忽略即可。"
     send_bot_alert(
         doing
-        + (f"\n\n（{auto_minutes} 分钟无回复，自动冻结。）" if auto else ""),
+        + (f"\n\n（{auto_code_after} 秒无回复，自动触发Flood保护。）" if auto and auto_code_after else "")
+        + ("\n\n（紧急状态，验证码一出现已自动触发Flood保护。）" if auto and auto_code_after == 0 else ""),
         acct,
     )
     try:
@@ -1667,25 +1804,22 @@ async def apply_code_decision(acct: Acct, event_id: str, auto: bool = False, aut
             "twofa_outcome": f"失败：{exc}",
         }
         log.warning("[%s] Protection raised unexpectedly: %s", acct.phone, exc)
-    # The Worker owns the recovery estimate (trigger count in 24h)
-    # and returns it; use it for the alert, fall back to the local
-    # 1h value when the Worker is older or the POST failed.
     _resp = BACKEND.report_code_freeze(acct.phone, result)
     if isinstance(_resp, dict) and _resp.get("expected_recovery_at"):
         result["expected_recovery_at"] = _resp["expected_recovery_at"]
         result["estimate_hours"] = _resp.get("estimate_hours") or 1
         result["flood_count"] = _resp.get("flood_count")
     if result.get("twofa_triggered"):
-        # Stamp the last real Flood trigger so a burst of overdue
-        # alerts cannot stack trigger counts (v0.5.29 coalescing).
         save_account_state(acct.phone, {"last_flood_at": time.time()})
     processed.add(event_id)
     acct.freeze_done.add(event_id)
     save_account_state(acct.phone, {"code_processed": sorted(processed)})
     recovery = _sgt_short(result["expected_recovery_at"])
     lines = ["🔒 TG Guardian：Flood保护结果", ""]
-    if auto:
-        lines.append(f"（{auto_code_after // 60} 分钟无回复，自动冻结二级密码。）")
+    if auto and auto_code_after:
+        lines.append(f"（{auto_code_after} 秒无回复，自动触发Flood保护。）")
+    elif auto:
+        lines.append("（紧急状态，验证码一出现已自动触发Flood保护。）")
     lines.append(f"Flood保护：{result.get('twofa_outcome', '')}")
     lines.append(f"预计恢复时间：{recovery}")
     lines.append("")
@@ -1746,10 +1880,11 @@ async def process_code_events(acct: Acct, data: dict) -> None:
         if not event_id or event_id in processed:
             continue
         auto = False
-        mode = None  # "2fa" only; the wrong-code freeze is removed
+        mode = None  # "flood" or "invalidate" (per-account default scheme)
         if status == "pending":
-            # No owner reply within the configured time -> auto-run the
-            # 2FA protection ONLY (default 5 min; /set_guard changes it).
+            # No owner reply within the configured countdown -> run the
+            # account's default action (flood or invalidate; countdown
+            # 0 = emergency, execute at once).
             try:
                 detected = datetime.fromisoformat(
                     str(ev.get("detected_at", "")).replace("Z", "+00:00")
@@ -1758,7 +1893,8 @@ async def process_code_events(acct: Acct, data: dict) -> None:
             except ValueError:
                 elapsed = 0
             if not paused and elapsed >= auto_code_after:
-                if now - last_flood_at < AUTO_FLOOD_COALESCE_SECONDS:
+                if (settings.get("code_action") != "invalidate"
+                        and now - last_flood_at < AUTO_FLOOD_COALESCE_SECONDS):
                     # A Flood freeze already triggered for this
                     # account moments ago; another auto-run would
                     # only inflate the trigger count and the
@@ -1769,27 +1905,31 @@ async def process_code_events(acct: Acct, data: dict) -> None:
                     acct.freeze_done.add(event_id)
                     save_account_state(acct.phone, {"code_processed": sorted(processed)})
                     continue
-                mode = "2fa"
+                mode = settings.get("code_action") or "flood"
                 auto = True
-                log.warning("[%s] Code request %s unanswered for %d s; auto-freezing 2FA.",
-                            acct.phone, event_id, auto_code_after)
+                log.warning("[%s] Code request %s unanswered for %d s; auto action=%s.",
+                            acct.phone, event_id, auto_code_after, mode)
         elif status == "allow":
             mark_code_allowed(acct, event_id)
             processed.add(event_id)
         elif status == "deny_2fa":
-            mode = "2fa"
+            mode = "flood"
+        elif status == "deny_invalidate":
+            mode = "invalidate"
         elif status in ("deny", "deny_code"):
             # Legacy single 拒绝 button (and the removed deny_code):
             # run only the 2FA protection.
-            mode = "2fa"
+            mode = "flood"
         if mode:
-            if await apply_code_decision(acct, event_id, auto, auto_code_after):
+            if await apply_code_decision(acct, event_id, auto, auto_code_after,
+                                         action=mode, settings=settings):
                 processed.add(event_id)
                 if auto:
-                    # Auto-freeze: the record is already "frozen" by
-                    # the freeze report, so this write-back is what
-                    # edits the bot alert to the verdict.
-                    report_code_decision(acct, event_id, "deny_2fa")
+                    # Auto run: write the verdict back so the bot
+                    # alert edits to the outcome.
+                    report_code_decision(
+                        acct, event_id,
+                        "deny_invalidate" if mode == "invalidate" else "deny_2fa")
                     last_flood_at = float(load_account_state(acct.phone).get("last_flood_at", 0) or 0)
 
 
@@ -2043,7 +2183,8 @@ async def apply_device_decision(acct: Acct, hash_str: str, kind: str, auto: bool
         known.pop(hash_str, None)
         if ok:
             send_bot_alert(
-                (f"⏱️ TG Guardian：新设备 {revoke_minutes} 分钟无回复，已自动注销。\n\n" if auto
+                ((f"🚨 TG Guardian：紧急状态，新设备一出现已自动注销。\n\n" if auto_revoke_after == 0
+                  else f"⏱️ TG Guardian：新设备 {auto_revoke_after} 秒无回复，已自动注销。\n\n") if auto
                  else "⛔ TG Guardian：已按你的决定注销该设备。\n\n")
                 + tidy_session(info),
                 acct,
@@ -2972,6 +3113,10 @@ def get_snapshot() -> dict:
             "pause_until": settings.get("pause_until", 0),
             "auto_code_after": settings.get("auto_code_after"),
             "auto_revoke_after": settings.get("auto_revoke_after"),
+            "code_action": settings.get("code_action", "flood"),
+            "code_breaker_window_min": settings.get("code_breaker_window_min", 10),
+            "code_breaker_threshold": settings.get("code_breaker_threshold", 3),
+            "code_sync": bool(settings.get("code_sync")),
             "alerts_enabled": settings.get("alerts_enabled", True),
             "sustain": sustain if sustain else None,
             "code_frozen": per.get("code_frozen"),
@@ -3068,9 +3213,14 @@ async def decide_code(phone: str, event_id: str, kind: str) -> bool:
     if kind == "allow":
         applied = mark_code_allowed(acct, str(event_id))
     else:
-        if kind not in ("deny_2fa", "deny", "deny_code"):
+        if kind not in ("deny_2fa", "deny", "deny_code", "deny_invalidate"):
             return False
-        applied = await apply_code_decision(acct, str(event_id))
+        # 熔断参数从当前设置里取（快照同源）
+        _per = per_account(refresh_pending() or {}, acct.phone)
+        applied = await apply_code_decision(
+            acct, str(event_id),
+            action="invalidate" if kind == "deny_invalidate" else "flood",
+            settings=settings_from(_per))
     try:
         report_code_decision(acct, str(event_id), kind)
     except Exception:  # noqa: BLE001 - the write-back must never break the tab tap

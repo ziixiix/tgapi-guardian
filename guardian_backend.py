@@ -452,22 +452,64 @@ class GuardianBackend:
 
     # ------------------------------------------------------------ guard tab
     def update_settings(self, phone, auto_code_after=None,
-                        auto_revoke_after=None, alerts_enabled=None):
-        """Save auto times (seconds, 60-3600) and/or the alerts switch
-        (Worker /guard-settings). Unknown account or invalid value ->
-        False; otherwise True."""
+                        auto_revoke_after=None, alerts_enabled=None,
+                        code_action=None, code_breaker_window_min=None,
+                        code_breaker_threshold=None, code_sync=None,
+                        sync_to_others=False, sync_phones=None):
+        """Save auto times (seconds, 0-3600; 0 = act immediately
+        for the emergency state), the alerts switch and/or the code
+        scheme (default action + breaker + sync flag). With
+        sync_to_others, the whole code scheme (countdown, action,
+        breaker) is copied to the other guarded accounts (restricted
+        to sync_phones when given, i.e. the viewer's visible set) and
+        they are marked code_sync. Unknown account or invalid value
+        -> False; otherwise True."""
         phone = gs.normalize_phone(phone)
         if not phone or not self._account_exists(phone):
             return False
         updates = {}
-        if auto_code_after is not None:
-            updates["auto_code_after"] = auto_code_after
-        if auto_revoke_after is not None:
-            updates["auto_revoke_after"] = auto_revoke_after
-        if alerts_enabled is not None:
-            updates["alerts_enabled"] = alerts_enabled
+        for k, v in (("auto_code_after", auto_code_after),
+                     ("auto_revoke_after", auto_revoke_after),
+                     ("alerts_enabled", alerts_enabled),
+                     ("code_action", code_action),
+                     ("code_breaker_window_min", code_breaker_window_min),
+                     ("code_breaker_threshold", code_breaker_threshold),
+                     ("code_sync", code_sync)):
+            if v is not None:
+                updates[k] = v
+        # 取消同步是整组动作：任意账号保存时没勾选同步，
+        # 其他账号的同步勾选一起取消，免得逐个取消。
+        was_synced = bool(code_sync is False and not sync_to_others)
         try:
-            gs.apply_settings_update(self.state, phone, updates)
+            settings = gs.apply_settings_update(self.state, phone, updates)
+            if was_synced:
+                allowed = None
+                if sync_phones is not None:
+                    allowed = {gs.normalize_phone(p) for p in sync_phones}
+                for acct in gs.get_accounts(self.state):
+                    other = gs.normalize_phone(acct.get("phone"))
+                    if not other or other == phone:
+                        continue
+                    if allowed is not None and other not in allowed:
+                        continue
+                    if gs.get_settings(self.state, other).get("code_sync"):
+                        gs.apply_settings_update(
+                            self.state, other, {"code_sync": False})
+            if sync_to_others:
+                scheme = {k: settings[k] for k in (
+                    "auto_code_after", "code_action",
+                    "code_breaker_window_min", "code_breaker_threshold")}
+                scheme["code_sync"] = True
+                allowed = None
+                if sync_phones is not None:
+                    allowed = {gs.normalize_phone(p) for p in sync_phones}
+                for acct in gs.get_accounts(self.state):
+                    other = gs.normalize_phone(acct.get("phone"))
+                    if not other or other == phone:
+                        continue
+                    if allowed is not None and other not in allowed:
+                        continue
+                    gs.apply_settings_update(self.state, other, dict(scheme))
         except ValueError as exc:
             log.warning("update_settings %s rejected: %s", phone, exc)
             return False
@@ -493,7 +535,7 @@ class GuardianBackend:
         self._wake_bot("")
         return True
 
-    def set_sustain(self, phone, action, minutes=None, mode="once"):
+    def set_sustain(self, phone, action, minutes=None, mode="once", total=1):
         """Start (action "on", minutes, mode once) or stop ("off") the
         sustained Flood timer (Worker /guard-sustain). Minutes are
         clamped 1..1440 by the state helper; a missing value defaults
@@ -514,7 +556,7 @@ class GuardianBackend:
         try:
             gs.set_sustain(self.state, phone,
                            30 if minutes is None else minutes,
-                           mode or "once")
+                           mode or "once", total)
         except Exception as exc:  # noqa: BLE001
             log.warning("set_sustain on %s failed: %s", phone, exc)
             return False
@@ -741,26 +783,40 @@ class GuardianBackend:
             pass
         settings = gs.get_settings(self.state, phone)
         guard_sec = settings.get("auto_code_after", 300)
+        action_word = ("让验证码失效" if settings.get("code_action") == "invalidate"
+                       else "Flood保护")
         paused = is_paused(settings)
         if paused:
             alert_text = (
                 "⚠️ TG Guardian【%s】：有人正在请求登录验证码！\n\n"
                 "是你本人在登录吗？\n\n"
-                "🔒 拒绝·冻结二级密码：触发洪水保护，恢复时间按触发次数估算，期间谁都登不上去。%s"
+                "🚫 拒绝·让验证码失效：这个验证码立刻作废，对方拿到也没用。\n"
+                "🔒 拒绝·Flood保护：恢复时间按触发次数估算，期间谁都登不上去。%s"
                 % (label, self._pause_note(settings)))
+        elif guard_sec == 0:
+            alert_text = (
+                "⚠️ TG Guardian【%s】：有人正在请求登录验证码！\n\n"
+                "🚨 紧急状态（倒计时 0）：已立刻按默认处理「%s」执行。\n"
+                "是你本人登录的话，去面板把倒计时改回大于 0 再重新请求验证码。"
+                % (label, action_word))
         else:
             alert_text = (
                 "⚠️ TG Guardian【%s】：有人正在请求登录验证码！\n\n"
                 "是你本人在登录吗？\n\n"
-                "🔒 拒绝·冻结二级密码：触发洪水保护，恢复时间按触发次数估算，期间谁都登不上去。\n"
-                "%s 秒内没回复会自动冻结二级密码。"
-                % (label, guard_sec))
+                "🚫 拒绝·让验证码失效：这个验证码立刻作废，对方拿到也没用。\n"
+                "🔒 拒绝·Flood保护：恢复时间按触发次数估算，期间谁都登不上去。\n"
+                "%s 秒内没回复会自动%s。"
+                % (label, guard_sec, action_word))
         kb = {"inline_keyboard": [
             [{"text": "✅ 同意",
               "callback_data": "code_allow:%s:%s" % (phone, item["id"])}],
-            [{"text": "🔒 拒绝·冻结二级密码",
+            [{"text": "🚫 拒绝·让验证码失效",
+              "callback_data": "code_deny_invalidate:%s:%s" % (phone, item["id"])}],
+            [{"text": "🔒 拒绝·Flood保护",
               "callback_data": "code_deny_2fa:%s:%s" % (phone, item["id"])}],
         ]}
+        if guard_sec == 0 and not paused:
+            kb = None  # 紧急状态已立刻执行，不再给同意/拒绝按钮
         if settings.get("alerts_enabled") is not False:
             self._send_owner(alert_text, keyboard=kb,
                              store_message_id=self._store_code_msg_id(phone, item["id"]))
@@ -945,7 +1001,7 @@ class GuardianBackend:
         button decision. Returns True when the record was flipped."""
         phone = gs.normalize_phone(phone)
         if not phone or str(status) not in (
-                "allow", "deny_2fa", "deny"):
+                "allow", "deny_2fa", "deny", "deny_invalidate"):
             return False
         try:
             events = gs.get_code_events(self.state, phone)
@@ -994,8 +1050,9 @@ class GuardianBackend:
             log.warning("report_code_decision failed: %s", exc)
             return False
         word = {"allow": "已同意这次登录请求",
-                "deny_2fa": "已拒绝·冻结二级密码",
-                "deny": "已拒绝·冻结二级密码"}[status]
+                "deny_2fa": "已拒绝·Flood保护",
+                "deny": "已拒绝·Flood保护",
+                "deny_invalidate": "已拒绝·验证码已失效"}[status]
         try:
             gs.append_alert(self.state, phone,
                             "[%s] 验证码请求结案：事件 %s — %s（监控端回写）"
@@ -1013,7 +1070,8 @@ class GuardianBackend:
             return
         verdict = {"allow": "✅ 已同意这次登录请求",
                    "deny_2fa": "🔒 已拒绝，监控端正在处理，过程中会再收到验证码消息忽略即可。",
-                   "deny": "🔒 已拒绝，监控端正在处理，过程中会再收到验证码消息忽略即可。"}[status]
+                   "deny": "🔒 已拒绝，监控端正在处理，过程中会再收到验证码消息忽略即可。",
+                   "deny_invalidate": "🚫 已拒绝，验证码已失效。"}[status]
         label = self._label(phone)
         text = ("⚠️ TG Guardian【%s】：有人正在请求登录验证码！\n\n%s"
                 % (label, verdict))

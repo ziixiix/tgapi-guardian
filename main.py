@@ -593,7 +593,7 @@ BANNED_EXCEPTION_NAMES = {
 COMMON_STYLE = """
 :root{color-scheme:light dark;--bg:#f5f7fb;--panel:#ffffff;--panel2:#f1f4f8;--input:#ffffff;--text:#151922;--muted:#687386;--line:#dce2ea;--accent:#3478f6;--danger:#d94b5b;--success:#1aa56b;--sidebar:#ffffff;--warn:#b26a00}
 @media(prefers-color-scheme:dark){:root{--bg:#0b0d12;--panel:#121722;--panel2:#181e2b;--input:#0e121b;--text:#f4f7fb;--muted:#9099aa;--line:#293143;--accent:#6ea8fe;--danger:#ff6b6b;--success:#48d597;--sidebar:#0e1118;--warn:#ffb454}}
-*{box-sizing:border-box}html,body{margin:0;padding:0;min-height:100%;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif}body{min-height:100vh}body:not(.admin){padding-top:max(env(safe-area-inset-top,0px),var(--tg-safe-area-inset-top,0px),var(--tg-content-safe-area-inset-top,0px))}body.admin{padding:0;padding-top:max(env(safe-area-inset-top,0px),var(--tg-safe-area-inset-top,0px),var(--tg-content-safe-area-inset-top,0px));display:block}.container{width:100%;max-width:460px;margin:0 auto;padding:24px}.container.wide{max-width:none;padding:0}.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}h1{font-size:22px;margin:0 0 20px}h2{font-size:15px;margin:0 0 14px}.label{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin:0 0 7px;font-weight:700}.value{border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:11px;min-height:44px;display:flex;align-items:center;justify-content:center;word-break:break-all;font-family:ui-monospace,monospace}.status{font-size:13px;color:var(--muted);text-align:center;margin:8px 0}.status.error{color:var(--danger);font-weight:700}.status.ok{color:var(--success);font-weight:700}.status.warn{color:var(--warn);font-weight:700}.warn{font-size:12px;color:var(--warn);background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:9px 11px;margin:0 0 12px}.actions,.item-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.button,button,input[type="submit"]{appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:9px;padding:9px 13px;font-size:13px;font-weight:650;text-decoration:none;cursor:pointer;transition:.15s}.button:hover,button:hover{border-color:var(--accent);transform:translateY(-1px)}.button.primary,button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}.button.danger,button.danger{color:var(--danger);background:transparent;border-color:var(--danger)}.input,input[type="text"],input[type="password"],input[type="file"],input[type="number"],select{width:100%;border:1px solid var(--line);border-radius:9px;padding:10px 11px;font-size:13px;background:var(--input);color:var(--text);margin:0 0 12px}input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent)}form{margin:0}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.small{font-size:12px;color:var(--muted);word-break:break-all}.inline-form{display:inline-flex}.tag-form{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.tag-form input{margin:0;flex:1;min-width:130px}.row-actions{display:flex;gap:8px;align-items:center}.row-actions input{margin:0;flex:1;min-width:120px}.dashboard{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}.sidebar{border-right:1px solid var(--line);background:var(--sidebar);padding:22px 14px;position:sticky;top:0;height:100vh}.brand{padding:8px 12px 24px;font-weight:800;font-size:20px;letter-spacing:.08em}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:.14em;margin-top:5px}.push-switch{float:right;margin-top:2px}.push-label{float:right;margin:3px 8px 0 0;font-size:12px;color:var(--muted);font-weight:600}.nav-label{color:var(--muted);font-size:10px;font-weight:800;letter-spacing:.14em;padding:10px 12px}.nav-item{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:9px;color:var(--muted);text-decoration:none;font-size:13px;margin:3px 0}.nav-item.active{background:var(--panel2);color:var(--text)}@media(hover:hover){.nav-item:hover{background:var(--panel2);color:var(--text)}}.sidebar-bottom{position:absolute;bottom:20px;left:14px;right:14px}.main{padding:28px;max-width:1450px;width:100%;margin:0 auto}.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:26px}.topbar h1{margin:0;font-size:25px}.subtitle{font-size:13px;color:var(--muted);margin-top:5px}.live{display:flex;align-items:center;gap:8px;color:var(--success);font-size:12px;font-weight:700}.dot{width:8px;height:8px;border-radius:50%;background:var(--success);box-shadow:0 0 12px var(--success)}.stats{display:grid;grid-template-columns:minmax(180px,320px);gap:14px;margin-bottom:18px}.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}.stat-value{font-size:28px;font-weight:800;margin-top:8px}.admin-grid{display:grid;grid-template-columns:minmax(320px,1fr) minmax(320px,1fr);gap:16px;margin-bottom:18px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}.panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}.panel-title{font-size:15px;font-weight:800}.panel-desc{font-size:12px;color:var(--muted);margin-top:4px}.accounts-head{display:flex;justify-content:space-between;align-items:center;margin:22px 0 12px}.pending-empty{display:flex;align-items:center;justify-content:space-between;gap:10px;width:320px;max-width:100%;border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:12px 16px;margin-bottom:18px}.accounts-list{display:grid;grid-template-columns:1fr;gap:12px}.item{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;word-break:break-all}.item-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.item-phone{font-size:16px;font-weight:800}.item-code{font-family:ui-monospace,monospace;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:9px 10px;margin:13px 0}.account-meta{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:10px 0 14px}.account-meta .small{background:var(--panel2);border-radius:7px;padding:7px}.switch-row{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding-top:13px;margin-top:12px}.switch{position:relative;display:inline-block;width:42px;height:23px}.switch input{opacity:0;width:0;height:0}.slider{position:absolute;inset:0;background:#8b95a7;border-radius:20px;cursor:pointer}.slider:before{content:"";position:absolute;width:17px;height:17px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}.switch input:checked+.slider{background:var(--success)}.switch input:checked+.slider:before{transform:translateX(19px)}@media(max-width:900px){.dashboard{grid-template-columns:1fr}.sidebar{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);padding:10px 12px;display:block}.brand{padding:5px 10px 10px}.brand small,.nav-label{display:none}.nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.nav-item{white-space:normal;justify-content:center;text-align:center;margin:0;padding:10px 8px}.sidebar-bottom{position:static;margin-top:5px}.sidebar-bottom .nav-item{width:100%}.main{padding:18px}.stats,.admin-grid{grid-template-columns:1fr}.pending-empty{width:100%}.accounts-list{grid-template-columns:1fr}}.form-panel{max-width:900px}.bulk-panel{margin:18px 0}.bulk-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px}.bulk-option{display:flex;align-items:center;gap:9px;border:1px solid var(--line);background:var(--panel2);padding:10px;border-radius:9px;font-size:13px}.bulk-option input{width:auto;margin:0}.bulk-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}@media(max-width:640px){.topbar{align-items:flex-start;gap:10px}.row{grid-template-columns:1fr}.account-meta{grid-template-columns:1fr}.item-top{flex-direction:column}.topbar h1{font-size:21px}}.admin-grid .form-panel{max-width:none}.accounts-toolbar{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin:0 0 16px}.code-filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}.code-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:999px;padding:7px 12px;font-size:12px;font-weight:650;text-decoration:none}.code-chip:hover,.code-chip.active{border-color:var(--text)}.code-chip .n{color:var(--muted)}.accounts-toolbar .button,.accounts-toolbar button,.item-actions .button,.item-actions button,.item-actions .button.danger,.item-actions button.danger,.accounts-toolbar .button.primary,.accounts-toolbar button.primary{background:var(--panel);color:var(--text);border-color:var(--line)}.random-field{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.random-field input[type="number"]{width:96px;margin:0}.item-check{display:flex;align-items:flex-start;gap:12px}.item-check >input{width:auto;margin:6px 0 0}.tag-list,.download-list{display:flex;flex-direction:column;gap:8px}.tag-row{display:grid;grid-template-columns:minmax(140px,240px) minmax(0,1fr);gap:10px;align-items:center;border:1px solid var(--line);background:var(--panel2);border-radius:9px;padding:10px}.tag-row input{margin:0}.select-all-row{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:650}.select-all-row input{width:auto;margin:0}@media(max-width:640px){.tag-row{grid-template-columns:1fr}.accounts-toolbar{align-items:flex-start}.row-actions{flex-direction:column;align-items:stretch}}@media(max-width:900px){input,select,textarea{font-size:16px!important}}.dash-accounts-title-row{display:flex;align-items:center;gap:2px}.dash-accounts-title{font-size:15px;font-weight:800;line-height:1}.dash-tool{appearance:none;border:0;background:transparent;color:var(--text);padding:8px 6px;margin:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;border-radius:0;box-shadow:none;line-height:0}.dash-tool:hover,.dash-tool:focus,.dash-tool:active{border:0;background:transparent;box-shadow:none;transform:none;outline:none}.dash-tool svg{display:block}.dash-eye-open[hidden],.dash-eye-off[hidden]{display:none!important}.authz-add-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:start}.authz-add-form>input{margin:0;width:100%;min-width:0}.authz-add-form>.button{justify-self:start}.authz-scope{position:relative;width:76px}.authz-scope-btn{width:100%;display:flex;align-items:center;justify-content:center;gap:4px;text-align:center;margin:0;padding:9px 10px}.authz-scope-menu{position:absolute;top:calc(100% + 6px);right:0;width:220px;max-width:80vw;z-index:40;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.18);padding:6px}.authz-scope-menu[hidden]{display:none!important}.authz-scope-menu.up{top:auto;bottom:calc(100% + 6px);box-shadow:0 -12px 32px rgba(0,0,0,.18)}.authz-scope-option{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;border:0;background:transparent;color:var(--text);text-align:left;padding:10px;border-radius:8px;font-size:13px;cursor:pointer;box-shadow:none}.authz-scope-option:hover{background:var(--panel2);transform:none;border:0}.authz-scope-check{visibility:hidden;color:var(--accent);font-weight:800}.authz-scope-option[aria-selected="true"] .authz-scope-check{visibility:visible}.dash-account,.guard-account{position:relative;padding-right:52px}.drag-handle{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:38px;height:52px;display:flex;align-items:center;justify-content:center;color:var(--muted);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;border-radius:10px}.drag-handle:active{cursor:grabbing;color:var(--text)}.drag-handle:focus{outline:none;color:var(--text)}.drag-handle.sync-on{color:var(--accent)}.drag-handle.sync-on:after{content:"";position:absolute;top:7px;right:7px;width:6px;height:6px;border-radius:50%;background:var(--accent)}.dragging{box-shadow:0 14px 34px rgba(0,0,0,.22);opacity:.96}.drag-toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:99;background:var(--text);color:var(--bg);font-size:13px;font-weight:650;padding:10px 16px;border-radius:999px;box-shadow:0 10px 28px rgba(0,0,0,.25);white-space:nowrap}
+*{box-sizing:border-box}html,body{margin:0;padding:0;min-height:100%;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif}body{min-height:100vh}body:not(.admin){padding-top:max(env(safe-area-inset-top,0px),var(--tg-safe-area-inset-top,0px),var(--tg-content-safe-area-inset-top,0px))}body.admin{padding:0;padding-top:max(env(safe-area-inset-top,0px),var(--tg-safe-area-inset-top,0px),var(--tg-content-safe-area-inset-top,0px));display:block}.container{width:100%;max-width:460px;margin:0 auto;padding:24px}.container.wide{max-width:none;padding:0}.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}h1{font-size:22px;margin:0 0 20px}h2{font-size:15px;margin:0 0 14px}.label{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin:0 0 7px;font-weight:700}.value{border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:11px;min-height:44px;display:flex;align-items:center;justify-content:center;word-break:break-all;font-family:ui-monospace,monospace}.status{font-size:13px;color:var(--muted);text-align:center;margin:8px 0}.status.error{color:var(--danger);font-weight:700}.status.ok{color:var(--success);font-weight:700}.status.warn{color:var(--warn);font-weight:700}.warn{font-size:12px;color:var(--warn);background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:9px 11px;margin:0 0 12px}.actions,.item-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.button,button,input[type="submit"]{appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:9px;padding:9px 13px;font-size:13px;font-weight:650;text-decoration:none;cursor:pointer;transition:.15s}.button:hover,button:hover{border-color:var(--accent);transform:translateY(-1px)}.button.primary,button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}.button.danger,button.danger{color:var(--danger);background:transparent;border-color:var(--danger)}.input,input[type="text"],input[type="password"],input[type="file"],input[type="number"],select{width:100%;border:1px solid var(--line);border-radius:9px;padding:10px 11px;font-size:13px;background:var(--input);color:var(--text);margin:0 0 12px}input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent)}form{margin:0}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.small{font-size:12px;color:var(--muted);word-break:break-all}.inline-form{display:inline-flex}.tag-form{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.tag-form input{margin:0;flex:1;min-width:130px}.row-actions{display:flex;gap:8px;align-items:center}.row-actions input{margin:0;flex:1;min-width:120px}.dashboard{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}.sidebar{border-right:1px solid var(--line);background:var(--sidebar);padding:22px 14px;position:sticky;top:0;height:100vh}.brand{padding:8px 12px 24px;font-weight:800;font-size:20px;letter-spacing:.08em}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:.14em;margin-top:5px}.push-switch{float:right;margin-top:2px}.push-label{float:right;margin:3px 8px 0 0;font-size:12px;color:var(--muted);font-weight:600}.nav-label{color:var(--muted);font-size:10px;font-weight:800;letter-spacing:.14em;padding:10px 12px}.nav-item{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:9px;color:var(--muted);text-decoration:none;font-size:13px;margin:3px 0}.nav-item.active{background:var(--panel2);color:var(--text)}@media(hover:hover){.nav-item:hover{background:var(--panel2);color:var(--text)}}.sidebar-bottom{position:absolute;bottom:20px;left:14px;right:14px}.main{padding:28px;max-width:1450px;width:100%;margin:0 auto}.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:26px}.topbar h1{margin:0;font-size:25px}.subtitle{font-size:13px;color:var(--muted);margin-top:5px}.live{display:flex;align-items:center;gap:8px;color:var(--success);font-size:12px;font-weight:700;flex-shrink:0;white-space:nowrap}.dot{width:8px;height:8px;border-radius:50%;background:var(--success);box-shadow:0 0 12px var(--success)}.stats{display:grid;grid-template-columns:minmax(180px,320px);gap:14px;margin-bottom:18px}.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}.stat-value{font-size:28px;font-weight:800;margin-top:8px}.admin-grid{display:grid;grid-template-columns:minmax(320px,1fr) minmax(320px,1fr);gap:16px;margin-bottom:18px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}.panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}.panel-title{font-size:15px;font-weight:800}.panel-desc{font-size:12px;color:var(--muted);margin-top:4px}.accounts-head{display:flex;justify-content:space-between;align-items:center;margin:22px 0 12px}.pending-empty{display:flex;align-items:center;justify-content:space-between;gap:10px;width:320px;max-width:100%;border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:12px 16px;margin-bottom:18px}.accounts-list{display:grid;grid-template-columns:1fr;gap:12px}.item{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;word-break:break-all}.item-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.item-phone{font-size:16px;font-weight:800}.item-code{font-family:ui-monospace,monospace;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:9px 10px;margin:13px 0}.account-meta{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:10px 0 14px}.account-meta .small{background:var(--panel2);border-radius:7px;padding:7px}.switch-row{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding-top:13px;margin-top:12px}.switch{position:relative;display:inline-block;width:42px;height:23px}.switch input{opacity:0;width:0;height:0}.slider{position:absolute;inset:0;background:#8b95a7;border-radius:20px;cursor:pointer}.slider:before{content:"";position:absolute;width:17px;height:17px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}.switch input:checked+.slider{background:var(--success)}.switch input:checked+.slider:before{transform:translateX(19px)}@media(max-width:900px){.dashboard{grid-template-columns:1fr}.sidebar{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);padding:10px 12px;display:block}.brand{padding:5px 10px 10px}.brand small,.nav-label{display:none}.nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.nav-item{white-space:normal;justify-content:center;text-align:center;margin:0;padding:10px 8px}.sidebar-bottom{position:static;margin-top:5px}.sidebar-bottom .nav-item{width:100%}.main{padding:18px}.stats,.admin-grid{grid-template-columns:1fr}.pending-empty{width:100%}.accounts-list{grid-template-columns:1fr}}.form-panel{max-width:900px}.bulk-panel{margin:18px 0}.bulk-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px}.bulk-option{display:flex;align-items:center;gap:9px;border:1px solid var(--line);background:var(--panel2);padding:10px;border-radius:9px;font-size:13px}.bulk-option input{width:auto;margin:0}.bulk-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}@media(max-width:640px){.topbar{align-items:flex-start;gap:10px}.row{grid-template-columns:1fr}.account-meta{grid-template-columns:1fr}.item-top{flex-direction:column}.topbar h1{font-size:21px}}.admin-grid .form-panel{max-width:none}.accounts-toolbar{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin:0 0 16px}.code-filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}.code-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:999px;padding:7px 12px;font-size:12px;font-weight:650;text-decoration:none}.code-chip:hover,.code-chip.active{border-color:var(--text)}.code-chip .n{color:var(--muted)}.accounts-toolbar .button,.accounts-toolbar button,.item-actions .button,.item-actions button,.item-actions .button.danger,.item-actions button.danger,.accounts-toolbar .button.primary,.accounts-toolbar button.primary{background:var(--panel);color:var(--text);border-color:var(--line)}.random-field{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.random-field input[type="number"]{width:96px;margin:0}.item-check{display:flex;align-items:flex-start;gap:12px}.item-check >input{width:auto;margin:6px 0 0}.tag-list,.download-list{display:flex;flex-direction:column;gap:8px}.tag-row{display:grid;grid-template-columns:minmax(140px,240px) minmax(0,1fr);gap:10px;align-items:center;border:1px solid var(--line);background:var(--panel2);border-radius:9px;padding:10px}.tag-row input{margin:0}.select-all-row{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:650}.select-all-row input{width:auto;margin:0}@media(max-width:640px){.tag-row{grid-template-columns:1fr}.accounts-toolbar{align-items:flex-start}.row-actions{flex-direction:column;align-items:stretch}}@media(max-width:900px){input,select,textarea{font-size:16px!important}}.dash-accounts-title-row{display:flex;align-items:center;gap:2px}.dash-accounts-title{font-size:15px;font-weight:800;line-height:1}.dash-tool{appearance:none;border:0;background:transparent;color:var(--text);padding:8px 6px;margin:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;border-radius:0;box-shadow:none;line-height:0}.dash-tool:hover,.dash-tool:focus,.dash-tool:active{border:0;background:transparent;box-shadow:none;transform:none;outline:none}.dash-tool svg{display:block}.dash-eye-open[hidden],.dash-eye-off[hidden]{display:none!important}.authz-add-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:start}.authz-add-form>input{margin:0;width:100%;min-width:0}.authz-add-form>.button{justify-self:start}.authz-scope{position:relative;width:76px}.authz-scope-btn{width:100%;display:flex;align-items:center;justify-content:center;gap:4px;text-align:center;margin:0;padding:9px 10px}.authz-scope-menu{position:absolute;top:calc(100% + 6px);right:0;width:220px;max-width:80vw;z-index:40;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.18);padding:6px}.authz-scope-menu[hidden]{display:none!important}.authz-scope-menu.up{top:auto;bottom:calc(100% + 6px);box-shadow:0 -12px 32px rgba(0,0,0,.18)}.authz-scope-option{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;border:0;background:transparent;color:var(--text);text-align:left;padding:10px;border-radius:8px;font-size:13px;cursor:pointer;box-shadow:none}.authz-scope-option:hover{background:var(--panel2);transform:none;border:0}.authz-scope-check{visibility:hidden;color:var(--accent);font-weight:800}.authz-scope-option[aria-selected="true"] .authz-scope-check{visibility:visible}.dash-account,.guard-account{position:relative;padding-right:52px}.drag-handle{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:38px;height:52px;display:flex;align-items:center;justify-content:center;color:var(--muted);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;border-radius:10px}.drag-handle:active{cursor:grabbing;color:var(--text)}.drag-handle:focus{outline:none;color:var(--text)}.drag-handle.sync-on{color:var(--accent)}.drag-handle.sync-on:after{content:"";position:absolute;top:7px;right:7px;width:6px;height:6px;border-radius:50%;background:var(--accent)}.dragging{box-shadow:0 14px 34px rgba(0,0,0,.22);opacity:.96}.drag-toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:99;background:var(--text);color:var(--bg);font-size:13px;font-weight:650;padding:10px 16px;border-radius:999px;box-shadow:0 10px 28px rgba(0,0,0,.25);white-space:nowrap}
 """
 GETCODE_TEMPLATE = ("""<!doctype html>
 <html lang="zh-CN">
@@ -1771,7 +1771,7 @@ def display_phone(meta):
 
 def mask_display_phone(meta):
     """Desensitized display phone: country code + first 3 + **** +
-    last 4 of the subscriber number (+86-139****9009). Short numbers
+    last 4 of the subscriber number (+86-177****1195). Short numbers
     keep only their last 4 visible."""
     digits = stored_phone_digits((meta or {}).get("phone", ""))
     if not digits:
@@ -2858,7 +2858,7 @@ applyMask();apply();
 
 def _mask_tgid(tgid):
     """Masked TGID for the 授权管理 eye toggle: first 3 + last 4
-    (883****4292); shorter ids reveal less."""
+    (987****3210); shorter ids reveal less."""
     text = str(tgid or "")
     if len(text) > 7:
         return text[:3] + "****" + text[-4:]
@@ -3464,7 +3464,7 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
                 account_body = items or '<div class="panel"><div class="small">暂无账号。</div></div>'
                 content = (
                     '<div class="topbar"><div><h1>账号</h1>'
-                    '<div class="subtitle">复制密钥、打开接码页面、踢掉其他会话、注销面板会话、删除会话，或导出所选账号。</div></div>'
+                    '<div class="subtitle">复制密钥、打开接码页面、踢掉其他会话、<br>注销面板会话、删除会话，或导出所选账号。</div></div>'
                     '<div class="live"><span class="dot"></span> 服务器在线</div></div>'
                     '{2}'
                     '<div class="code-filters">{0}</div>'
@@ -4002,10 +4002,12 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
                             guardian.decide_device(phone, h, "allow" if kind == "device_allow" else "revoke"), main_loop)
                     except Exception:
                         pass
-            elif phone and kind in ("code_allow", "code_deny_2fa"):
+            elif phone and kind in ("code_allow", "code_deny_2fa",
+                                    "code_deny_invalidate"):
                 ev = get_first(data, "event", "").strip()
                 if ev:
-                    mode = {"code_allow": "allow", "code_deny_2fa": "deny_2fa"}[kind]
+                    mode = {"code_allow": "allow", "code_deny_2fa": "deny_2fa",
+                            "code_deny_invalidate": "deny_invalidate"}[kind]
                     try:
                         asyncio.run_coroutine_threadsafe(guardian.decide_code(phone, ev, mode), main_loop)
                     except Exception:
@@ -4056,8 +4058,70 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
                 return
             field = get_first(data, "field", "").strip()
             err = None
-            if not phone or field not in ("auto_code_after", "auto_revoke_after", "alerts_enabled"):
+            notice = ""
+            if not phone or field not in ("auto_code_after", "auto_revoke_after",
+                                          "alerts_enabled", "code_scheme",
+                                          "code_unsync"):
                 err = "请求无效。"
+            elif field == "code_unsync":
+                # 取消勾选立刻生效（不用点保存）：本账号和其他账号
+                # 的同步勾选一起取消。
+                visible = [a.get("phone") for a in
+                           (guardian.get_snapshot().get("accounts", []) or [])
+                           if _phone_visible_to(self._viewer_tgid(), a.get("phone"))]
+                try:
+                    ok = guardian.BACKEND.update_settings(
+                        phone, code_sync=False, sync_phones=visible)
+                except Exception:
+                    ok = False
+                if not ok:
+                    err = "取消同步失败，请重试。"
+            elif field == "code_scheme":
+                # 验证码默认处理方案：处理方式 + 熔断 + 同步勾选。
+                # 勾选同步时前端先弹窗确认，同意才带 sync_confirmed=1；
+                # 取消则前端取消勾选，只保存本账号。
+                action = get_first(data, "code_action", "").strip()
+                sync_checked = get_first(data, "code_sync", "") in ("1", "on", "true")
+                sync_confirmed = get_first(data, "sync_confirmed", "") == "1"
+                try:
+                    breaker_window = int(get_first(data, "code_breaker_window_min", ""))
+                    breaker_threshold = int(get_first(data, "code_breaker_threshold", ""))
+                except ValueError:
+                    breaker_window = breaker_threshold = -1
+                scheme_seconds = None
+                if get_first(data, "seconds", "").strip():
+                    scheme_seconds = parse_duration_to_seconds(
+                        get_first(data, "seconds", ""))
+                if action not in ("flood", "invalidate"):
+                    err = "处理方式无效。"
+                elif scheme_seconds is not None and not 0 <= scheme_seconds <= 3600:
+                    err = "验证码倒计时要在 0–3600 秒之间（0 是紧急状态）。"
+                elif not (1 <= breaker_window <= 1440):
+                    err = "熔断窗口要在 1–1440 分钟之间。"
+                elif not (0 <= breaker_threshold <= 20):
+                    err = "熔断次数要在 0–20 之间（0 表示关闭熔断）。"
+                else:
+                    visible = [a.get("phone") for a in
+                               (guardian.get_snapshot().get("accounts", []) or [])
+                               if _phone_visible_to(self._viewer_tgid(), a.get("phone"))]
+                    try:
+                        ok = guardian.BACKEND.update_settings(
+                            phone, auto_code_after=scheme_seconds,
+                            code_action=action,
+                            code_breaker_window_min=breaker_window,
+                            code_breaker_threshold=breaker_threshold,
+                            code_sync=bool(sync_checked and sync_confirmed),
+                            sync_to_others=bool(sync_checked and sync_confirmed),
+                            sync_phones=visible)
+                    except Exception:
+                        ok = False
+                    if not ok:
+                        err = "保存失败，请重试。"
+                    elif scheme_seconds is not None and scheme_seconds < 30:
+                        notice = ("⚠️ 风险提醒：验证码倒计时不足 30 秒，反应窗口很短。"
+                                  "你自己登录时如果来不及点同意，验证码也会被自动"
+                                  "失效/Flood保护，可能登不上去；填 0 更是立刻"
+                                  "执行、完全没有反应时间。确定要这样用再保持这个设置。")
             elif field == "alerts_enabled":
                 enabled = get_first(data, "enabled", "") in ("1", "on", "true")
                 try:
@@ -4068,17 +4132,59 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
                     err = "保存失败，请重试。"
             else:
                 seconds = parse_duration_to_seconds(get_first(data, "seconds", ""))
+                # 两个倒计时都是 0-3600 任意秒数（0=立刻执行）。
                 if seconds is None:
                     err = "时间格式不对，例如 300、5m、1h、1d，默认按秒。"
-                elif seconds < 60 or seconds > 3600:
-                    err = "时间要在 60–3600 秒之间。"
+                elif not 0 <= seconds <= 3600:
+                    err = ("验证码倒计时要在 0–3600 秒之间（0 是紧急状态）。"
+                           if field == "auto_code_after"
+                           else "新设备注销倒计时要在 0–3600 秒之间（0 是一出现立刻注销）。")
                 else:
+                    kwargs = {field: seconds}
+                    if field == "auto_code_after" and get_first(data, "code_action", ""):
+                        # 上面的「保存」连方案一起存，避免刷新丢掉
+                        # 下面没保存的方案改动（反之亦然）。
+                        try:
+                            bw = int(get_first(data, "code_breaker_window_min", ""))
+                            bt = int(get_first(data, "code_breaker_threshold", ""))
+                        except ValueError:
+                            bw = bt = -1
+                        act = get_first(data, "code_action", "").strip()
+                        if act not in ("flood", "invalidate") or not (
+                                1 <= bw <= 1440) or not (0 <= bt <= 20):
+                            err = "方案参数无效（熔断窗口 1–1440 分钟、次数 0–20）。"
+                            kwargs = None
+                        else:
+                            sync_on = (get_first(data, "code_sync", "") in ("1", "on", "true")
+                                       and get_first(data, "sync_confirmed", "") == "1")
+                            visible = [a.get("phone") for a in
+                                       (guardian.get_snapshot().get("accounts", []) or [])
+                                       if _phone_visible_to(self._viewer_tgid(), a.get("phone"))]
+                            kwargs.update(code_action=act,
+                                          code_breaker_window_min=bw,
+                                          code_breaker_threshold=bt,
+                                          code_sync=sync_on,
+                                          sync_to_others=sync_on,
+                                          sync_phones=visible)
                     try:
-                        ok = guardian.BACKEND.update_settings(phone, **{field: seconds})
+                        ok = (guardian.BACKEND.update_settings(phone, **kwargs)
+                              if kwargs is not None else False)
                     except Exception:
                         ok = False
                     if not ok:
                         err = "保存失败，请重试。"
+                    elif seconds < 30:
+                        # 30 秒以下提醒一次风险：反应窗口很短，自己操作
+                        # 也可能来不及确认就被自动处理。
+                        notice = ("⚠️ 风险提醒：验证码倒计时不足 30 秒，反应窗口很短。"
+                                  "你自己登录时如果来不及点同意，验证码也会被自动"
+                                  "失效/Flood保护，可能登不上去；填 0 更是立刻"
+                                  "执行、完全没有反应时间。确定要这样用再保持这个设置。"
+                                  if field == "auto_code_after" else
+                                  "⚠️ 风险提醒：新设备注销倒计时不足 30 秒，反应窗口很短。"
+                                  "你自己刚登录的新设备如果来不及点允许，就会被自动注销，"
+                                  "等于白登录；填 0 更是一出现立刻注销、完全没有反应时间。"
+                                  "确定要这样用再保持这个设置。")
             if err:
                 self._send_html(200, _guard_error_page(err, account=phone, viewer_tgid=self._viewer_tgid()))
             else:
@@ -4086,7 +4192,10 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
                     guardian.refresh_pending()
                 except Exception:
                     pass
-                self._redirect("/admin/guard?account=" + quote(phone))
+                dest = "/admin/guard?account=" + quote(phone)
+                if notice:
+                    dest += "&notice=" + quote(notice)
+                self._redirect(dest)
             return
         if path == "/admin/guard/pause":
             phone = get_first(data, "phone", "").strip()
@@ -4127,13 +4236,21 @@ fetch('/admin/auth',{method:'POST',headers:{'Content-Type':'application/x-www-fo
                     err = "关闭失败，请重试。"
             else:
                 seconds = parse_duration_to_seconds(get_first(data, "seconds", ""))
+                count_raw = get_first(data, "count", "1").strip()
+                count = int(count_raw) if count_raw.isdigit() else None
                 if seconds is None:
                     err = "时间格式不对，例如 300、5m、1h、1d，默认按秒。"
                 elif seconds < 60 or seconds > 86400 or seconds % 60 != 0:
-                    err = "持续时间要在 60–86400 秒之间，并且是 60 的倍数（例如 1800 秒 = 30 分钟）。"
+                    err = "间隔要在 60–86400 秒之间，并且是 60 的倍数（例如 1800 秒 = 30 分钟）。"
+                elif count is None or not 0 <= count <= 100:
+                    err = "次数要在 0–100 之间（0 是循环不停）。"
                 else:
                     try:
-                        ok = guardian.BACKEND.set_sustain(phone, "on", minutes=seconds // 60, mode="once")
+                        # 次数 0 = 循环：按间隔一直触发，直到手动关闭。
+                        ok = guardian.BACKEND.set_sustain(
+                            phone, "on", minutes=seconds // 60,
+                            mode="loop" if count == 0 else "count",
+                            total=count or 1)
                     except Exception:
                         ok = False
                     if not ok:
@@ -5117,13 +5234,40 @@ def _guard_sustain_line(sustain):
 
 
 def _guard_time_form_html(phone, safe_phone, field, seconds):
-    """Seconds input for one auto time (prefilled plain seconds)."""
+    """Seconds input for one auto time (prefilled plain seconds).
+
+    The code-countdown form also carries the scheme fields below it
+    (filled from the scheme form by JS on submit), so pressing either
+    保存 or 保存方案 saves countdown + scheme together and neither
+    button discards the other's unsaved edits on reload."""
     value = "" if seconds is None else str(seconds)
+    extra = ""
+    onsubmit = ""
+    if field == "auto_code_after":
+        extra = (
+            '<input type="hidden" name="code_action" value="">'
+            '<input type="hidden" name="code_breaker_window_min" value="">'
+            '<input type="hidden" name="code_breaker_threshold" value="">'
+            '<input type="hidden" name="code_sync" value="">'
+            '<input type="hidden" name="sync_confirmed" value="">')
+        onsubmit = (
+            ' onsubmit="var f=document.querySelector(\'.code-scheme-form\');'
+            'if(f){{var r=f.querySelector(\'input[name=code_action]:checked\');'
+            'if(r)this.querySelector(\'input[name=code_action]\').value=r.value;'
+            'this.querySelector(\'input[name=code_breaker_window_min]\').value='
+            'f.querySelector(\'input[name=code_breaker_window_min]\').value;'
+            'this.querySelector(\'input[name=code_breaker_threshold]\').value='
+            'f.querySelector(\'input[name=code_breaker_threshold]\').value;'
+            'var c=f.querySelector(\'input[name=code_sync]\');'
+            'if(c&&c.checked){{if(confirm(\'将此方案（倒计时、处理方式、熔断）立即同步到其他账号？\'))'
+            '{{this.querySelector(\'input[name=code_sync]\').value=\'1\';'
+            'this.querySelector(\'input[name=sync_confirmed]\').value=\'1\';}}'
+            'else{{c.checked=false;}}}}}}"')
     return (
-        '<form class="random-field" method="post" action="/admin/guard/settings">'
+        '<form class="random-field" method="post" action="/admin/guard/settings"' + onsubmit + '>'
         '<input type="hidden" name="phone" value="{0}">'
-        '<input type="hidden" name="field" value="{1}">'
-        '<input type="text" name="seconds" value="{2}" placeholder="例如 300 / 5m / 1h，默认按秒" style="width:150px;margin:0">'
+        '<input type="hidden" name="field" value="{1}">' + extra +
+        '<input type="text" name="seconds" data-time-field="{1}" value="{2}" placeholder="例如 300 / 5m / 1h，默认按秒" style="width:150px;margin:0">'
         '<button class="button" type="submit">保存</button></form>'
     ).format(safe_phone, field, html_escape(value, quote=True))
 
@@ -5327,11 +5471,12 @@ def _guard_decided_badge(status):
     events), allow / revoke / gone (devices), frozen (freeze outcome)."""
     words = {
         "allow": "已同意",
-        "deny_2fa": "已拒绝·冻结二级密码",
-        "deny": "已拒绝·冻结二级密码",
+        "deny_2fa": "已拒绝·Flood保护",
+        "deny": "已拒绝·Flood保护",
         "revoke": "已拒绝",
         "gone": "已拒绝（会话已不存在）",
         "frozen": "已拒绝·已冻结",
+        "deny_invalidate": "已拒绝·验证码已失效",
     }
     word = words.get(str(status or ""))
     if not word:
@@ -5443,7 +5588,7 @@ def _guard_pending_box_html(next_url="/admin", live=True, viewer_tgid=None):
                 '<form class="inline-form" method="post" action="/admin/guard/decision">'
                 '<input type="hidden" name="phone" value="{3}"><input type="hidden" name="kind" value="code_deny_2fa">'
                 '<input type="hidden" name="event" value="{4}"><input type="hidden" name="next" value="{5}">'
-                '<button class="danger" type="submit">冻结二级密码</button></form>'
+                '<button class="danger" type="submit">Flood保护</button></form>'
                 '</div></div></div>'
             ).format(html_escape(name), html_escape(event_id), detected, safe_phone, html_escape(event_id, quote=True),
                      html_escape(next_url, quote=True))
@@ -5690,7 +5835,7 @@ def _guard_protection_status_html(acct):
     sustain running / normal (with the 24 h trigger count + last one)."""
     if acct.get("paused"):
         line, cls = "已暂停保护", "status warn"
-        detail = _guard_pause_text(acct.get("pause_until")) or "保护已暂停，自动冻结与自动注销都不会触发。"
+        detail = _guard_pause_text(acct.get("pause_until")) or "保护已暂停，自动触发Flood保护与自动注销都不会触发。"
     else:
         frozen = acct.get("code_frozen") or {}
         active = False
@@ -5706,7 +5851,7 @@ def _guard_protection_status_html(acct):
                 # means protection fired.
                 active = True
         if active:
-            what = {"2fa": "冻结二级密码"}.get(
+            what = {"2fa": "Flood保护"}.get(
                         str(frozen.get("mode") or ""), "已冻结")
             line, cls = "Flood 保护进行中", "status error"
             detail = "正在{0}，预计恢复 {1}。".format(what, rec_at or "未知")
@@ -5771,9 +5916,18 @@ def _guard_account_detail_html(acct, meta_by_phone, account_count, confirm_remov
         status_class = "status warn"
     auto_code = acct.get("auto_code_after")
     auto_revoke = acct.get("auto_revoke_after")
-    auto_line = "验证码无人回复 {0} 秒后自动冻结二级密码；新设备无人回复 {1} 秒后自动注销。".format(
-        html_escape(str(auto_code)) if auto_code is not None else "—",
-        html_escape(str(auto_revoke)) if auto_revoke is not None else "—")
+    _action_word = ("让验证码失效" if acct.get("code_action") == "invalidate"
+                    else "Flood保护")
+    if auto_code == 0:
+        auto_line = ("🚨 紧急状态：验证码一出现立刻自动{0}；"
+                     "新设备无人回复 {1} 秒后自动注销。").format(
+            _action_word,
+            html_escape(str(auto_revoke)) if auto_revoke is not None else "—")
+    else:
+        auto_line = "验证码无人回复 {0} 秒后自动{2}；新设备无人回复 {1} 秒后自动注销。".format(
+            html_escape(str(auto_code)) if auto_code is not None else "—",
+            html_escape(str(auto_revoke)) if auto_revoke is not None else "—",
+            _action_word)
     # Account controls: rename + pause/resume + alerts + remove.
     # Time inputs (seconds; a unit suffix like 5m / 1h is allowed).
     controls_html = _guard_account_controls_html(acct, phone, safe_phone, account_count, confirm_remove, tag, meta is not None)
@@ -5852,8 +6006,11 @@ def _guard_account_detail_html(acct, meta_by_phone, account_count, confirm_remov
             '<input type="hidden" name="phone" value="{2}"><input type="hidden" name="kind" value="code_allow">'
             '<input type="hidden" name="event" value="{3}"><button class="primary" type="submit">同意</button></form>'
             '<form class="inline-form" method="post" action="/admin/guard/decision">'
+            '<input type="hidden" name="phone" value="{2}"><input type="hidden" name="kind" value="code_deny_invalidate">'
+            '<input type="hidden" name="event" value="{3}"><button class="button" type="submit">让验证码失效</button></form>'
+            '<form class="inline-form" method="post" action="/admin/guard/decision">'
             '<input type="hidden" name="phone" value="{2}"><input type="hidden" name="kind" value="code_deny_2fa">'
-            '<input type="hidden" name="event" value="{3}"><button class="danger" type="submit">冻结二级密码</button></form>'
+            '<input type="hidden" name="event" value="{3}"><button class="danger" type="submit">Flood保护</button></form>'
             '</div></div></div>'
         ).format(html_escape(event_id), detected, safe_phone, html_escape(event_id, quote=True))
     code_html = code_html or '<div class="small">暂无待处理的验证码请求。</div>'
@@ -5900,26 +6057,88 @@ def _guard_account_detail_html(acct, meta_by_phone, account_count, confirm_remov
             'this.textContent=open?\'收起\':\'展开其余 ' + str(rest_count) + ' 条\';">'
             '展开其余 ' + str(rest_count) + ' 条</button>'
         )
+    # 验证码默认处理方案（红线位置：待处理验证码与 Flood 之间）：
+    # 倒计时结束走洪水还是让验证码失效 + 熔断 + 同步到其他账号勾选
+    # （在标题行右边）。勾选保存时弹窗确认同步，取消则只存本账号；
+    # 已同步的账号取消勾选保存后单独设置。
+    _scheme_action = acct.get("code_action") or "flood"
+    _bw = acct.get("code_breaker_window_min", 10)
+    _bt = acct.get("code_breaker_threshold", 3)
+    _sync_checked = " checked" if acct.get("code_sync") else ""
+    scheme_html = (
+        '<form class="code-scheme-form" method="post" action="/admin/guard/settings" '
+        'onsubmit="var t=document.querySelector(\'input[data-time-field=auto_code_after]\');'
+        'if(t)this.querySelector(\'input[name=seconds]\').value=t.value;'
+        'var c=this.querySelector(\'input[name=code_sync]\');'
+        'if(c&&c.checked){{if(confirm(\'将此方案（倒计时、处理方式、熔断）立即同步到其他账号？\'))'
+        '{{this.querySelector(\'input[name=sync_confirmed]\').value=\'1\';}}'
+        'else{{c.checked=false;}}}}">'
+        '<input type="hidden" name="phone" value="{0}">'
+        '<input type="hidden" name="field" value="code_scheme">'
+        '<input type="hidden" name="sync_confirmed" value="">'
+        '<input type="hidden" name="seconds" value="">'
+        '<div class="accounts-head"><div><div class="panel-title">验证码默认处理</div></div>'
+        '<label class="small" style="display:flex;align-items:center;gap:6px;white-space:nowrap">'
+        '<input type="checkbox" name="code_sync" value="1"{5} style="width:auto;margin:0" '
+        'onchange="if(!this.checked){{var c=this;'
+        'fetch(\'/admin/guard/settings\',{{method:\'POST\','
+        'headers:{{\'Content-Type\':\'application/x-www-form-urlencoded\'}},'
+        'body:\'phone=\'+encodeURIComponent(\'{0}\')+\'&field=code_unsync\'}})'
+        '.then(function(r){{if(!r.ok){{c.checked=true;alert(\'取消同步失败，请重试\');}}}})'
+        '.catch(function(){{c.checked=true;alert(\'取消同步失败，请重试\');}});}}">'
+        '同步到其他账号</label></div>'
+        '<div class="small">倒计时结束（填 0 为紧急状态，验证码一出现立刻执行）自动：</div>'
+        '<div style="display:flex;gap:14px;flex-wrap:wrap;margin:6px 0">'
+        '<label class="small" style="display:flex;align-items:center;gap:6px">'
+        '<input type="radio" name="code_action" value="invalidate"{1} style="width:auto;margin:0">'
+        '让验证码失效</label>'
+        '<label class="small" style="display:flex;align-items:center;gap:6px">'
+        '<input type="radio" name="code_action" value="flood"{2} style="width:auto;margin:0">'
+        'Flood保护</label></div>'
+        '<div class="small" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">'
+        '熔断：<input type="text" inputmode="numeric" name="code_breaker_window_min" value="{3}" '
+        'style="width:64px;margin:0"> 分钟内连续失效 '
+        '<input type="text" inputmode="numeric" name="code_breaker_threshold" value="{4}" '
+        'style="width:64px;margin:0"> 次后，立刻触发Flood保护（次数填 0 关闭熔断）'
+        '<button class="button" type="submit">保存方案</button></div>'
+        '<div class="small">勾选「同步到其他账号」保存时会先确认，同意后方案立即同步到其他账号；'
+        '取消勾选立刻生效（不用点保存），其他账号的同步勾选一起取消，之后各自单独设置。</div>'
+        '</form>'
+    ).format(safe_phone,
+             " checked" if _scheme_action == "invalidate" else "",
+             " checked" if _scheme_action != "invalidate" else "",
+             html_escape(str(_bw), quote=True),
+             html_escape(str(_bt), quote=True), _sync_checked)
     # Sustain: status line keeps the Worker's own wording; the
     # duration input is seconds (a unit suffix is allowed).
     sustain = acct.get("sustain") or {}
     sustain_seconds = (sustain.get("minutes") or 30) * 60 if sustain else 1800
-    sustain_html = '<div class="small">持续Flood：{0}</div>'.format(
-        html_escape(_guard_sustain_line(sustain)))
-    sustain_html += (
-        '<form class="random-field" method="post" action="/admin/guard/sustain">'
+    sustain_count = 0 if (not sustain or sustain.get("mode") == "loop") else (sustain.get("total") or 1)
+    # 标题行右端放开启/关闭按钮（与标题同行对齐），下面一行
+    # 间隔+次数不换行：每 [1800] 秒一次，共 [0] 次（0=循环）。
+    sustain_html = (
+        '<form method="post" action="/admin/guard/sustain">'
         '<input type="hidden" name="phone" value="{0}">'
         '<input type="hidden" name="action" value="{1}">'
-        '<input type="text" name="seconds" value="{2}" placeholder="例如 300 / 5m / 1h，默认按秒" style="width:150px;margin:0">'
-        '<button class="button" type="submit">{3}</button></form>'
+        '<div class="accounts-head"><div><div class="panel-title">Flood 与持续保护</div></div>'
+        '<button class="button" type="submit" style="white-space:nowrap">{3}</button></div>'
+        '<div class="small">持续Flood：{5}</div>'
+        '<div class="random-field" style="flex-wrap:nowrap;gap:6px;margin-top:8px">'
+        '<span class="small" style="white-space:nowrap">每</span>'
+        '<input type="text" name="seconds" value="{2}" placeholder="1800" style="width:72px;margin:0;padding:9px 8px">'
+        '<span class="small" style="white-space:nowrap">秒一次，共</span>'
+        '<input type="text" name="count" value="{4}" inputmode="numeric" style="width:48px;margin:0;padding:9px 8px">'
+        '<span class="small" style="white-space:nowrap">次（0=循环）</span>'
+        '</div></form>'
     ).format(safe_phone, "off" if sustain else "on", sustain_seconds,
-             "关闭持续保护" if sustain else "开启持续保护")
+             "关闭持续保护" if sustain else "开启持续保护", sustain_count,
+             html_escape(_guard_sustain_line(sustain)))
     # Flood probe: in-flight request first, then the last stored
     # result, and 未知 only when no result exists yet.
     probe = acct.get("flood_probe") or {}
     result = acct.get("flood_probe_result") or {}
     if probe.get("requested_at"):
-        probe_line = '<div class="small">Flood 探测进行中（Bot 请求于 {0}）。</div>'.format(
+        probe_line = '<div style="font-size:15px;font-weight:800;margin:10px 0 6px">Flood 探测进行中（Bot 请求于 {0}）。</div>'.format(
             html_escape(str(probe.get("requested_at"))))
     elif result:
         at = ""
@@ -5931,10 +6150,10 @@ def _guard_account_detail_html(acct, meta_by_phone, account_count, confirm_remov
                 at = ""
         detail = str(result.get("detail") or "")
         if result.get("lifted"):
-            probe_line = '<div class="small">Flood 状态：上次探测{0}已恢复。</div>'.format(
+            probe_line = '<div style="font-size:15px;font-weight:800;margin:10px 0 6px">Flood 状态：上次探测{0}已恢复。</div>'.format(
                 " " + at if at else "")
         elif result.get("failed"):
-            probe_line = '<div class="small">Flood 状态：上次探测{0}检查失败{1}。</div>'.format(
+            probe_line = '<div style="font-size:15px;font-weight:800;margin:10px 0 6px">Flood 状态：上次探测{0}检查失败{1}。</div>'.format(
                 " " + at if at else "",
                 "（" + html_escape(detail) + "）" if detail else "")
         else:
@@ -5945,12 +6164,12 @@ def _guard_account_detail_html(acct, meta_by_phone, account_count, confirm_remov
                         str(result.get("expected_recovery_at")).replace("Z", "+00:00")).timestamp())
                 except (ValueError, TypeError):
                     rec_at = ""
-            probe_line = '<div class="small">Flood 状态：上次探测{0}仍在限制中{1}，预计恢复 {2}。</div>'.format(
+            probe_line = '<div style="font-size:15px;font-weight:800;margin:10px 0 6px">Flood 状态：上次探测{0}仍在限制中{1}，预计恢复 {2}。</div>'.format(
                 " " + at if at else "",
                 "（" + html_escape(detail) + "）" if detail else "",
                 rec_at or "未知")
     else:
-        probe_line = '<div class="small">Flood 状态：未知（点“探测”实测一次）。</div>'
+        probe_line = '<div style="font-size:15px;font-weight:800;margin:10px 0 6px">Flood 状态：未知。</div>'
     return (
         '<section class="panel"><div class="panel-head"><div><div class="panel-title">{0}</div>'
         '<div class="panel-desc">{1}</div>'
@@ -5958,10 +6177,11 @@ def _guard_account_detail_html(acct, meta_by_phone, account_count, confirm_remov
         '<div class="small">{6}</div>{13}'
         '<div class="accounts-head"><div><div class="panel-title">待处理新设备</div></div>{15}</div><div id="guard-pending-devices">{7}</div>'
         '<div class="accounts-head"><div><div class="panel-title">待处理验证码</div></div>{16}</div><div id="guard-pending-codes">{8}</div>'
-        '<div class="accounts-head"><div><div class="panel-title">Flood 与持续保护</div></div></div>{10}{11}'
+        '{18}'
+        '{10}{11}'
         '<form method="post" action="/admin/guard/probe">'
         '<input type="hidden" name="phone" value="{12}">'
-        '<button class="button" type="submit">探测 Flood（会发一次验证码）</button></form>{17}'
+        '<button class="button" type="submit">探测 Flood</button></form>{17}'
         '<div class="accounts-head"><div><div class="panel-title">已信任会话</div></div></div><div id="guard-sessions">{9}</div>'
         '<div class="accounts-head"><div><div class="panel-title">告警记录</div></div></div>{14}'
         '</section>'
@@ -5969,7 +6189,8 @@ def _guard_account_detail_html(acct, meta_by_phone, account_count, confirm_remov
         title, desc, last_check or "—", last_hb or "—",
         _guard_status_color(status_class), html_escape(status), auto_line, dev_html, code_html, sess_html,
         sustain_html, probe_line, safe_phone, controls_html, alerts_html,
-        dev_time_form, code_time_form, _guard_protection_status_html(acct)) + _guard_detail_pending_script(safe_phone)
+        dev_time_form, code_time_form, _guard_protection_status_html(acct),
+        scheme_html) + _guard_detail_pending_script(safe_phone)
 
 
 def guard_page_html(account="", confirm_remove="", error="", notice="", viewer_tgid=None):
@@ -6010,8 +6231,10 @@ def guard_page_html(account="", confirm_remove="", error="", notice="", viewer_t
     head = (
         '<div class="topbar"><div><h1>反登录</h1>'
         '<div class="subtitle">TG Guardian 监控（{0}）· {1}</div></div>'
+        '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex-shrink:0">'
+        '<div class="live"><span class="dot"></span> 服务器在线</div>'
         '<form method="post" action="/admin/guard/refresh">{2}'
-        '<button class="button" style="white-space:nowrap" type="submit">刷新状态</button></form></div>'
+        '<button class="button" style="white-space:nowrap" type="submit">刷新状态</button></form></div></div>'
     ).format(html_escape(str(snap.get("version", ""))),
             html_escape(_guard_bot_health_line()).replace(' · 上次拉取', '<br>上次拉取'),
             '<input type="hidden" name="phone" value="{0}">'.format(
@@ -6115,7 +6338,7 @@ async def guardian_onboard_save(phone, name, tmp_session_base, api_id, api_hash,
             "phone": clean,
             "api_id": int(api_id),
             "api_hash": str(api_hash),
-            "api_platform": "custom",
+            "api_platform": "desktop" if int(api_id) == DEFAULT_API_ID else "custom",
             "password_2fa": "",
             "latest_code": "",
             "latest_code_ts": 0,

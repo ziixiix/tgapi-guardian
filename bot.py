@@ -113,7 +113,7 @@ logger = logging.getLogger(__name__)
 
 VERSION = "1.4.44"
 WAKEUP_TEXT = "⚡ TG Guardian：正在唤醒监控端…"
-DEFAULT_SETTINGS = {"auto_code_after": 300, "auto_revoke_after": 600, "alerts_enabled": True, "pause_until": 0}
+DEFAULT_SETTINGS = {"auto_code_after": 300, "auto_revoke_after": 600, "alerts_enabled": True, "pause_until": 0, "code_action": "flood", "code_breaker_window_min": 10, "code_breaker_threshold": 3, "code_sync": False}
 SUSTAIN_DEFAULT_MIN = 30
 SUSTAIN_MAX_MIN = 1440
 SUSTAIN_DURATIONS = [30, 60, 360, 720]
@@ -128,9 +128,9 @@ MINIAPP_RESULT_TTL_MS = 10 * 60 * 1000
 MINIAPP_QR_FRESH_MS = 120 * 1000
 START_NO_ACCOUNTS = "✅ TG Guardian 已启动，监控正在运行。\n\n👥 还没有账号。点下面的「➕ 添加账号」按钮添加第一个账号。"
 
-HELP_TEXT = "🛡️ TG Guardian（多账号）\n\n👥 账号管理\n/accounts - 账号列表和状态\n/rename_account - 改账号名字\n/change_phone - 迁移记录\n/remove_account - 删除一个账号\n\n📋 状态查询\n/status - 整体状态\n/devices - 已登录设备\n/logs - 最近告警\n\n🛡️ 反登录防护\n/login_guard - 防护状态和当前设置\n/flood_status - 已记录的状态\n/security_check - 防护系统配置\n/alert_on - 开启安全异常告警\n/alert_off - 关闭安全异常告警\n/pause_guard - 暂停保护\n/resume_guard - 恢复保护\n/clear_alerts - 手动清空最近告警\n/clear_flood - 手动清除保护状态\n/check_flood - 手动检查保护状态\n\n⏱️ 时间设置（60–3600 秒，改完马上生效）\n/set_guard <秒> [账号] - 验证码无人确认后自动冻结二级密码的时间\n/set_revoke <秒> [账号] - 新设备无人确认后自动注销的时间\n\n⏰ 持续Flood保护（默认关）\n/sustain_flood_on [分钟] [账号] - 开启，到时间自动触发一次 Flood 保护（不填默认 30 分钟，最长 1440 分钟）\n/sustain_flood_off [账号] - 关闭\n\n🔧 自检\n/ping - 机器人是否在线\n\nℹ️ 其他\n/start - 启动机器人\n/help - 显示本帮助\n/usage - 指令用法"
+HELP_TEXT = "🛡️ TG Guardian（多账号）\n\n👥 账号管理\n/accounts - 账号列表和状态\n/rename_account - 改账号名字\n/change_phone - 迁移记录\n/remove_account - 删除一个账号\n\n📋 状态查询\n/status - 整体状态\n/devices - 已登录设备\n/logs - 最近告警\n\n🛡️ 反登录防护\n/login_guard - 防护状态和当前设置\n/flood_status - 已记录的状态\n/security_check - 防护系统配置\n/alert_on - 开启安全异常告警\n/alert_off - 关闭安全异常告警\n/pause_guard - 暂停保护\n/resume_guard - 恢复保护\n/clear_alerts - 手动清空最近告警\n/clear_flood - 手动清除保护状态\n/check_flood - 手动检查保护状态\n\n⏰ 时间设置（验证码倒计时、新设备注销倒计时）、验证码默认处理方案（失效/Flood/熔断/同步）、持续Flood保护都在面板账号详情里设置，改完马上生效\n\n🔧 自检\n/ping - 机器人是否在线\n\nℹ️ 其他\n/start - 启动机器人\n/help - 显示本帮助\n/usage - 指令用法"
 
-BOT_COMMANDS = [{"command": "start", "description": "启动机器人"}, {"command": "help", "description": "显示本帮助"}, {"command": "usage", "description": "指令用法"}, {"command": "accounts", "description": "账号列表和状态"}, {"command": "rename_account", "description": "改账号名字"}, {"command": "change_phone", "description": "迁移记录"}, {"command": "remove_account", "description": "删除一个账号"}, {"command": "status", "description": "整体状态"}, {"command": "devices", "description": "已登录设备"}, {"command": "logs", "description": "最近告警"}, {"command": "login_guard", "description": "防护状态和当前设置"}, {"command": "flood_status", "description": "已记录的状态"}, {"command": "security_check", "description": "防护系统配置"}, {"command": "alert_on", "description": "开启安全异常告警"}, {"command": "alert_off", "description": "关闭安全异常告警"}, {"command": "pause_guard", "description": "暂停保护"}, {"command": "resume_guard", "description": "恢复保护"}, {"command": "clear_alerts", "description": "手动清空最近告警"}, {"command": "clear_flood", "description": "手动清除保护状态"}, {"command": "check_flood", "description": "手动检查保护状态"}, {"command": "set_guard", "description": "设置自动冻结时间（秒）"}, {"command": "set_revoke", "description": "设置自动注销时间（秒）"}, {"command": "sustain_flood_on", "description": "开启持续Flood保护"}, {"command": "sustain_flood_off", "description": "关闭持续Flood保护"}, {"command": "ping", "description": "机器人是否在线"}]
+BOT_COMMANDS = [{"command": "start", "description": "启动机器人"}, {"command": "help", "description": "显示本帮助"}, {"command": "usage", "description": "指令用法"}, {"command": "accounts", "description": "账号列表和状态"}, {"command": "rename_account", "description": "改账号名字"}, {"command": "change_phone", "description": "迁移记录"}, {"command": "remove_account", "description": "删除一个账号"}, {"command": "status", "description": "整体状态"}, {"command": "devices", "description": "已登录设备"}, {"command": "logs", "description": "最近告警"}, {"command": "login_guard", "description": "防护状态和当前设置"}, {"command": "flood_status", "description": "已记录的状态"}, {"command": "security_check", "description": "防护系统配置"}, {"command": "alert_on", "description": "开启安全异常告警"}, {"command": "alert_off", "description": "关闭安全异常告警"}, {"command": "pause_guard", "description": "暂停保护"}, {"command": "resume_guard", "description": "恢复保护"}, {"command": "clear_alerts", "description": "手动清空最近告警"}, {"command": "clear_flood", "description": "手动清除保护状态"}, {"command": "check_flood", "description": "手动检查保护状态"}, {"command": "ping", "description": "机器人是否在线"}]
 
 # Per-command usage lines: single source of truth for the inline usage
 # reminders and the /usage command below.
@@ -156,16 +156,6 @@ COMMAND_USAGE = {
     "/login_guard": "用法：/login_guard [账号]\n例如：/login_guard +8613800138000",
     "/flood_status": "用法：/flood_status [账号]\n例如：/flood_status +8613800138000",
     "/security_check": "用法：/security_check [账号]\n例如：/security_check +8613800138000",
-    "/set_guard": ("用法：/set_guard <秒> [账号]，换算后是 60–3600 秒。\n"
-                   "例如：/set_guard 300 就是把自动冻结二级密码的时间改成 300 秒。\n"
-                   "支持 300、5m、1h 这样的写法，不带单位默认是秒；不填账号默认改全部账号。"),
-    "/set_revoke": ("用法：/set_revoke <秒> [账号]，换算后是 60–3600 秒。\n"
-                    "例如：/set_revoke 600 就是把自动注销新设备的时间改成 600 秒。\n"
-                    "支持 300、5m、1h 这样的写法，不带单位默认是秒；不填账号默认改全部账号。"),
-    "/sustain_flood_on": ("用法：/sustain_flood_on [分钟] [账号]\n"
-                          "例如：/sustain_flood_on 60（60 分钟后触发一次）\n"
-                          "支持 30、30m、1h 这样的写法，不带单位默认是分钟；不填默认 30 分钟，最长 1440 分钟。"),
-    "/sustain_flood_off": "用法：/sustain_flood_off [账号]\n例如：/sustain_flood_off +8613800138000",
 }
 # Hidden aliases (not in the menu or /help): same usage as the canonical command.
 COMMAND_USAGE["/check"] = COMMAND_USAGE["/status"]
@@ -177,7 +167,7 @@ COMMAND_USAGE["/clear_logs"] = COMMAND_USAGE["/clear_alerts"]
 USAGE_TEXT = (
     "📖 指令用法\n"
     "\n"
-    "[账号] 不填时：/set_guard、/set_revoke、/pause_guard 默认改全部账号；/status、/devices、/logs、/security_check 默认看全部账号；其他指令有多个账号会让你选一个。\n"
+    "[账号] 不填时：/pause_guard 默认改全部账号；/status、/devices、/logs、/security_check 默认看全部账号；其他指令有多个账号会让你选一个。\n"
     "\n"
     "👥 账号管理\n"
     + COMMAND_USAGE["/rename_account"] + "\n"
@@ -197,14 +187,7 @@ USAGE_TEXT = (
     + COMMAND_USAGE["/clear_alerts"] + "\n"
     + COMMAND_USAGE["/clear_flood"] + "\n"
     + COMMAND_USAGE["/check_flood"] + "\n"
-    "\n"
-    "⏱️ 时间设置\n"
-    + COMMAND_USAGE["/set_guard"] + "\n"
-    + COMMAND_USAGE["/set_revoke"] + "\n"
-    "\n"
-    "⏰ 持续Flood保护\n"
-    + COMMAND_USAGE["/sustain_flood_on"] + "\n"
-    + COMMAND_USAGE["/sustain_flood_off"]
+    "\n⏰ 时间设置（验证码倒计时、新设备注销倒计时）、验证码默认处理方案（失效/Flood/熔断/同步）、持续Flood保护都在面板账号详情里设置。"
 )
 
 MINIAPP_PAGE_HTML = "<!DOCTYPE html>\n<html lang=\"zh-CN\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>添加账号</title>\n<script src=\"https://telegram.org/js/telegram-web-app.js\"></script>\n<style>\nbody{font-family:system-ui,sans-serif;margin:16px;color:var(--tg-theme-text-color,#222);background:var(--tg-theme-bg-color,#fff)}\nh2{font-size:18px;margin:4px 0 12px}\nlabel{display:block;font-size:13px;margin:10px 0 4px;opacity:.8}\ninput,select{width:100%;box-sizing:border-box;padding:10px;font-size:16px;border:1px solid #bbb;border-radius:8px;background:var(--tg-theme-secondary-bg-color,#f4f4f5);color:inherit}\nbutton{width:100%;padding:12px;margin-top:14px;font-size:16px;border:0;border-radius:8px;background:var(--tg-theme-button-color,#2481cc);color:var(--tg-theme-button-text-color,#fff)}\nbutton.ghost{background:transparent;color:#c0392b;border:1px solid #c0392b}\nbutton.alt{background:transparent;color:var(--tg-theme-button-color,#2481cc);border:1px solid var(--tg-theme-button-color,#2481cc)}\n#msg{margin-top:12px;font-size:14px;white-space:pre-wrap}\n#qrImg{display:block;margin:12px auto;max-width:260px;width:100%}\n.hidden{display:none}\n</style>\n</head>\n<body>\n<h2>添加 Telegram 账号</h2>\n<div id=\"authFail\" class=\"hidden\">身份校验失败，请从机器人里的按钮重新打开本页。</div>\n<div id=\"main\" class=\"hidden\">\n  <label>手机号（带国家区号，可带 + 和空格）</label>\n  <input id=\"phone\" inputmode=\"tel\" placeholder=\"例如 +44 1234 567890\">\n  <label>备注名（可空）</label>\n  <input id=\"name\" placeholder=\"例如 主号\">\n  <div id=\"smsBox\">\n    <button id=\"sendBtn\">发送验证码</button>\n    <label>验证码</label>\n    <input id=\"code\" inputmode=\"numeric\" placeholder=\"输入收到的验证码\">\n    <label>二级密码（没有可不填）</label>\n    <input id=\"password\" type=\"password\" placeholder=\"有二级密码就填，没有留空\">\n    <button id=\"submitBtn\">提交登录</button>\n    <button id=\"resendBtn\" class=\"alt\">重新发送验证码</button>\n  </div>\n  <div id=\"qrBox\">\n    <button id=\"qrBtn\" class=\"alt\">改用扫码登录</button>\n    <div id=\"qrView\" class=\"hidden\">\n      <img id=\"qrImg\" alt=\"登录二维码\">\n      <div id=\"qrState\" style=\"text-align:center;font-size:14px\">等待扫码…</div>\n    </div>\n  </div>\n  <button id=\"cancelBtn\" class=\"ghost\">取消添加</button>\n  <div id=\"msg\"></div>\n</div>\n<script>\nvar session = null, qrTimer = null, watchTimer = null, lastQrImage = null;\nvar needPassword = false, flowKind = \"sms\";\nvar $ = function(id){ return document.getElementById(id); };\nfunction show(text){ $(\"msg\").textContent = text || \"\"; }\nfunction api(path, body){\n  var headers = {\"Content-Type\": \"application/json\"};\n  if (session) headers[\"X-Session\"] = session;\n  return fetch(path, {method: \"POST\", headers: headers,\n    body: JSON.stringify(body || {})}).then(function(r){\n      if (r.status === 403) throw new Error(\"会话已过期，请重新打开本页\");\n      return r.json();\n    }).then(function(res){\n      if (res && res.session) session = res.session;\n      return res;\n    });\n}\nfunction stopQrPoll(){ if (qrTimer){ clearInterval(qrTimer); qrTimer = null; } }\nfunction stopWatch(){ if (watchTimer){ clearInterval(watchTimer); watchTimer = null; } }\nfunction showDone(){\n  stopQrPoll(); stopWatch();\n  $(\"smsBox\").classList.add(\"hidden\"); $(\"qrBox\").classList.add(\"hidden\");\n  show(\"添加成功，账号已开始监控。可以关闭本页。\");\n  if (window.Telegram && Telegram.WebApp) Telegram.WebApp.close();\n}\nfunction flowEnded(res){\n  stopQrPoll(); stopWatch();\n  $(\"qrView\").classList.add(\"hidden\");\n  $(\"smsBox\").classList.remove(\"hidden\"); $(\"qrBox\").classList.remove(\"hidden\");\n  needPassword = false;\n  show((res && (res.detail || res.error)) || \"添加流程已结束，请重新开始。\");\n}\nfunction watchState(){\n  stopWatch();\n  var tries = 0;\n  watchTimer = setInterval(function(){\n    tries += 1;\n    if (tries > 90){ stopWatch(); show(\"等待超时，请看机器人里的消息，或重新打开本页继续。\"); return; }\n    api(\"/api/state\", {}).then(function(res){\n      if (!res.ok) return;\n      var st = res.state;\n      if (st === \"code_sent\"){\n        stopWatch();\n        show(\"验证码已发送：填好验证码（有二级密码的一并填），点「提交登录」。\");\n      } else if (st === \"awaiting_2fa\"){\n        stopWatch();\n        needPassword = true;\n        show(\"这个账号有二级密码，请填写二级密码后点「提交登录」。\");\n      } else if (st === \"password_invalid\"){\n        stopWatch();\n        needPassword = true;\n        show(\"二级密码不对，请重新填写后点「提交登录」。\");\n      } else if (st === \"code_invalid\"){\n        stopWatch();\n        show(\"验证码不对或已过期，请重新输入后点「提交登录」。\");\n      } else if (st === \"done\"){\n        showDone();\n      } else if (st === \"failed\" || st === \"send_failed\" || st === \"flood\"){\n        flowEnded(res);\n      } else if (st === \"cancelled\" || st === \"idle\"){\n        stopWatch();\n      }\n    }).catch(function(){ /* transient errors keep polling */ });\n  }, 1000);\n}\nfunction pollQr(){\n  api(\"/api/qr_status\", {}).then(function(res){\n    if (res.state === \"done\"){ showDone(); return; }\n    if (res.state === \"awaiting_2fa\"){\n      stopQrPoll();\n      needPassword = true;\n      $(\"qrState\").textContent = \"已扫码，这个账号有二级密码\";\n      show(\"请在上面的二级密码框填写后，点「提交登录」。\");\n      watchState();\n      return;\n    }\n    if (!res.ok){ flowEnded(res); return; }\n    if (res.image_b64 && res.image_b64 !== lastQrImage){\n      lastQrImage = res.image_b64;\n      $(\"qrImg\").src = \"data:image/png;base64,\" + res.image_b64;\n      $(\"qrState\").textContent = \"等待扫码…\";\n    }\n  }).catch(function(e){ show(e.message); stopQrPoll(); });\n}\n$(\"sendBtn\").onclick = function(){\n  show(\"正在发送验证码…\");\n  api(\"/api/start\", {phone: $(\"phone\").value, name: $(\"name\").value}).then(function(res){\n    if (!res.ok){ show(res.detail || res.error || \"登记失败\"); return; }\n    if (res.resumed && res.state === \"code_sent\"){\n      show(\"验证码已发送：填好验证码（有二级密码的一并填），点「提交登录」。\");\n      return;\n    }\n    if (res.resumed && res.state === \"code_invalid\"){\n      show(\"验证码不对或已过期，请重新输入后点「提交登录」。\");\n      return;\n    }\n    if (res.resumed && res.state === \"awaiting_2fa\"){\n      needPassword = true;\n      show(\"这个账号有二级密码，请填写二级密码后点「提交登录」。\");\n      return;\n    }\n    if (res.resumed && res.state === \"password_invalid\"){\n      needPassword = true;\n      show(\"二级密码不对，请重新填写后点「提交登录」。\");\n      return;\n    }\n    if (res.resumed && res.state === \"code_received\"){\n      show(\"正在登录…\");\n      watchState();\n      return;\n    }\n    show(\"验证码发送中…\");\n    watchState();\n  }).catch(function(e){ show(e.message); });\n};\n$(\"resendBtn\").onclick = function(){\n  api(\"/api/send_code\", {}).then(function(res){\n    if (!res.ok){ show(res.detail || res.error || \"发送失败\"); return; }\n    needPassword = false;\n    $(\"code\").value = \"\";\n    show(\"验证码重新发送中…\");\n    watchState();\n  }).catch(function(e){ show(e.message); });\n};\n$(\"submitBtn\").onclick = function(){\n  if (needPassword){\n    api(\"/api/submit_password\", {password: $(\"password\").value}).then(function(res){\n      if (!res.ok){ show(res.detail || res.error || \"提交失败\"); return; }\n      show(\"正在验证…\");\n      watchState();\n    }).catch(function(e){ show(e.message); });\n    return;\n  }\n  if (flowKind === \"qr\"){\n    show(\"先扫码，扫完如果账号有二级密码，这里会提示你填。\");\n    return;\n  }\n  api(\"/api/submit_code\", {code: $(\"code\").value, password: $(\"password\").value}).then(function(res){\n    if (!res.ok){ show(res.detail || res.error || \"提交失败\"); return; }\n    show(\"正在登录…\");\n    watchState();\n  }).catch(function(e){ show(e.message); });\n};\n$(\"qrBtn\").onclick = function(){\n  api(\"/api/qr_start\", {phone: $(\"phone\").value, name: $(\"name\").value}).then(function(res){\n    if (!res.ok){ show(res.detail || res.error || \"二维码生成失败\"); return; }\n    flowKind = \"qr\";\n    lastQrImage = null;\n    $(\"qrImg\").removeAttribute(\"src\");\n    $(\"qrView\").classList.remove(\"hidden\");\n    $(\"qrState\").textContent = \"二维码生成中…\";\n    show(\"\");\n    stopQrPoll();\n    qrTimer = setInterval(pollQr, 3000);\n    pollQr();\n  }).catch(function(e){ show(e.message); });\n};\n$(\"cancelBtn\").onclick = function(){\n  stopQrPoll(); stopWatch();\n  api(\"/api/cancel\", {}).then(function(){\n    $(\"qrView\").classList.add(\"hidden\");\n    $(\"smsBox\").classList.remove(\"hidden\"); $(\"qrBox\").classList.remove(\"hidden\");\n    needPassword = false; flowKind = \"sms\";\n    show(\"已取消添加。\");\n  }).catch(function(e){ show(e.message); });\n};\ndocument.addEventListener(\"touchstart\",function(e){if(!e.target.closest(\"input,select,textarea,button\")){if(document.activeElement)document.activeElement.blur();}},{passive:true});\n(function init(){\n  var tg = window.Telegram && Telegram.WebApp;\n  if (tg) tg.ready();\n  fetch(\"/api/auth\", {method: \"POST\", headers: {\"Content-Type\": \"application/json\"},\n    body: JSON.stringify({init_data: tg ? tg.initData : \"\"})}).then(function(r){\n      if (!r.ok) throw new Error(\"auth\");\n      return r.json();\n    }).then(function(res){\n      session = res.session;\n      $(\"main\").classList.remove(\"hidden\");\n    }).catch(function(){\n      $(\"authFail\").classList.remove(\"hidden\");\n    });\n})();\n</script>\n</body>\n</html>\n"
@@ -494,29 +477,6 @@ def sustain_line(s):
     if s.get("mode") == "count":
         return f"已开启，每 {s.get('minutes')} 分钟触发一次（还剩 {s.get('remaining')} 次，共 {s.get('total')} 次），下次 {fmt_time(s.get('trigger_at'))} 触发"
     return f"已开启，{fmt_time(s.get('trigger_at'))} 触发（{s.get('minutes')} 分钟）"
-
-
-def sustain_picker_keyboard(phone, s):
-    if not s:
-        return {"inline_keyboard": [[
-            {"text": f"{m // 60} 小时" if m >= 60 else f"{m} 分钟",
-             "callback_data": f"sustain_flood_on:{m}:{phone}"}
-            for m in SUSTAIN_DURATIONS
-        ]]}
-    return {"inline_keyboard": [
-        [
-            {"text": "🔁 循环", "callback_data": f"sustain_mode:loop:{phone}"},
-            {"text": "🔢 选择次数", "callback_data": f"sustain_mode:count:{phone}"},
-        ],
-        [{"text": "❌ 关闭", "callback_data": f"sustain_flood_off:{phone}"}],
-    ]}
-
-
-def sustain_count_keyboard(phone):
-    return {"inline_keyboard": [
-        [{"text": f"{n} 次", "callback_data": f"sustain_count:{n}:{phone}"} for n in (1, 3, 5, 10)],
-        [{"text": "❌ 关闭", "callback_data": f"sustain_flood_off:{phone}"}],
-    ]}
 
 
 def choice_text(accounts):
@@ -895,10 +855,22 @@ class _Store:
                 v = float(raw.get(k))
             except (TypeError, ValueError):
                 continue
-            if math.isfinite(v) and 60 <= v <= 3600:
+            if math.isfinite(v) and 0 <= v <= 3600:
                 out[k] = int(round(v))
         if isinstance(raw.get("alerts_enabled"), bool):
             out["alerts_enabled"] = raw["alerts_enabled"]
+        if raw.get("code_action") in ("flood", "invalidate"):
+            out["code_action"] = raw["code_action"]
+        for k, lo, hi in (("code_breaker_window_min", 1, 1440),
+                          ("code_breaker_threshold", 0, 20)):
+            try:
+                v = float(raw.get(k))
+            except (TypeError, ValueError):
+                continue
+            if math.isfinite(v) and lo <= v <= hi:
+                out[k] = int(round(v))
+        if isinstance(raw.get("code_sync"), bool):
+            out["code_sync"] = raw["code_sync"]
         try:
             pu = float(raw.get("pause_until"))
         except (TypeError, ValueError):
@@ -1308,7 +1280,6 @@ class Bot:
 
     def main_keyboard(self):
         return {"inline_keyboard": [
-            [{"text": "🌊 持续Flood保护", "callback_data": "cmd:/sustain_flood_on"}],
             [{"text": "📊 状态", "callback_data": "cmd:/status"}, {"text": "📱 设备", "callback_data": "cmd:/devices"}],
             [{"text": "📋 告警", "callback_data": "cmd:/logs"}, {"text": "👥 账号", "callback_data": "cmd:/accounts"}],
             [{"text": "➕ 添加账号", "web_app": {"url": self.miniapp_url()}}, {"text": "📱 打开面板", "web_app": {"url": self.miniapp_panel_url()}}],
@@ -1654,14 +1625,16 @@ class Bot:
         events = await self.store.get_code_events(phone)
         item = next((c for c in events if str(c.get("id")) == str(ident)), None)
         answer_text = ("已同意这次登录" if kind == "allow" else
-                       "已拒绝，正在冻结二级密码")
+                       "已拒绝，正在让验证码失效" if kind == "deny_invalidate" else
+                       "已拒绝，正在触发Flood保护")
         await self.answer_callback(cb.get("id"), answer_text)
         chat_id = cb.get("message", {}).get("chat", {}).get("id")
         if not item:
             return await self.send_message(chat_id, "⚠️ 没找到这条验证码记录，可能已处理或已过期。")
         if item.get("status") != "pending":
             done = ("已同意" if item.get("status") == "allow" else
-                    "已拒绝·冻结二级密码" if item.get("status") in ("deny_2fa", "deny") else "已处理")
+                    "已拒绝·验证码已失效" if item.get("status") == "deny_invalidate" else
+                    "已拒绝·Flood保护" if item.get("status") in ("deny_2fa", "deny") else "已处理")
             return await self.send_message(chat_id, f"这条验证码请求已经是「{done}」状态，不用重复操作。")
         decided_at = _iso_now()
         await self.store.mutate_code_events(phone, lambda lst: (
@@ -1671,12 +1644,15 @@ class Bot:
             if any(str(c.get("id")) == str(ident) and c.get("status") == "pending" for c in lst)
             else {"result": {}}))
         verdict = ("✅ 已同意这次登录请求" if kind == "allow" else
+                   "🚫 已拒绝，验证码已失效。" if kind == "deny_invalidate" else
                    "🔒 已拒绝，监控端正在处理，过程中会再收到验证码消息忽略即可。")
         label = await self.account_label_for(phone)
         await self.edit_message(chat_id, cb.get("message", {}).get("message_id"),
                                 f"⚠️ TG Guardian【{label}】：有人正在请求登录验证码！\n\n{verdict}")
-        if kind != "allow":
-            await self.send_message(chat_id, "正在冻结二级密码，完成后会通知你预计恢复时间。")
+        if kind == "deny_invalidate":
+            await self.send_message(chat_id, "正在让验证码失效，完成后会通知你。")
+        elif kind != "allow":
+            await self.send_message(chat_id, "正在触发Flood保护，完成后会通知你预计恢复时间。")
 
     async def handle_decision(self, cb, kind, phone, hash_str):
         pending = await self.store.get_pending_list(phone)
@@ -1836,7 +1812,7 @@ class Bot:
                         f"MTProto 监控心跳：{hb_line}\n"
                         f"设备快照：{str(s['sessionCount']) + ' 个已确认设备' if s['sessionCount'] is not None else '（快照在服务器本地）'}\n"
                         f"待确认的新设备：{str(len(s['open'])) + f' 个，{s['revokeSec']} 秒内没回复会自动注销' if s['open'] else '无'}\n"
-                        f"待确认的验证码请求：{str(len(s['openCode'])) + f' 个，{s['guardSec']} 秒内没回复会自动冻结二级密码' if s['openCode'] else '无'}\n"
+                        f"待确认的验证码请求：{str(len(s['openCode'])) + f' 个，{s['guardSec']} 秒内没回复会自动触发Flood保护' if s['openCode'] else '无'}\n"
                         f"登录功能：{frozen_line(s['frozen'], s['sustainLoop'])}\n"
                         f"异常告警：{'开 ✅' if s['settings']['alerts_enabled'] else '关（只自动处理，不弹窗）'}\n"
                         + (f"保护状态：{pause_line(s['settings'])}\n" if pause_line(s['settings']) else ""))
@@ -1890,61 +1866,6 @@ class Bot:
                 lines = [reformat_old_line(l) for l in prune_alert_lines(logs).split("\n") if l.strip()][-15:]
                 out += "\n".join(lines) + "\n\n"
             return await self.send_message(chat_id, out.strip(), True)
-        if cmd == "/sustain_flood_on":
-            minutes = None
-            minutes_arg = None
-            rest = []
-            for a in args:
-                if minutes is None:
-                    parsed = parse_duration_to_minutes(a)
-                    if parsed is not None:
-                        minutes = parsed
-                        minutes_arg = a
-                        continue
-                    if _looks_like_duration(a):
-                        # 像时长但解析失败（比如 5x、1h30m）：回用法，不当成账号。
-                        return await self.send_message(chat_id, COMMAND_USAGE[cmd], True)
-                rest.append(a)
-            res = await self.store.resolve_account_arg(rest, cmd, accounts=await self._visible_guard_accounts(from_id))
-            if res.get("none"):
-                return await self.send_message(chat_id, "👥 还没有账号。点下面的「➕ 添加账号」按钮添加第一个账号。", True)
-            if res.get("error"):
-                return await self.send_message(chat_id, res["error"], True)
-            if res.get("needChoice"):
-                return await self.send_choice_prompt(
-                    chat_id, res["accounts"], f"{cmd} [分钟] <手机号或名字>",
-                    lambda a: f"{cmd} {minutes_arg} {a.get('phone')}" if minutes_arg else f"{cmd} {a.get('phone')}")
-            acct = res.get("account") or res["accounts"][0]
-            if not minutes_arg:
-                s = await self.store.get_sustain(acct.get("phone"))
-                state = f"持续Flood保护：{sustain_line(s)}" if s else "持续Flood保护：已关闭"
-                hint = ("选一个模式：循环是每隔设定时间触发一次不停，选择次数是触发指定次数后停止。"
-                        if s else "选一个时间，到时间自动触发一次 Flood 保护（默认 30 分钟）。")
-                return await self.send_message(
-                    chat_id, f"🌊 持续Flood保护\n\n【{account_label(acct)}】\n{state}\n\n{hint}",
-                    True, sustain_picker_keyboard(acct.get("phone"), s))
-            if minutes < 1 or minutes > SUSTAIN_MAX_MIN:
-                return await self.send_message(chat_id, f"⏰ 时间要在 1–{SUSTAIN_MAX_MIN} 分钟之间（默认 30 分钟）。\n{COMMAND_USAGE[cmd]}", True)
-            s = await self.store.set_sustain(acct.get("phone"), minutes)
-            self._wake("")
-            return await self.send_message(
-                chat_id,
-                f"✅ 持续Flood保护已开启【{account_label(acct)}】\n{minutes} 分钟后（{fmt_time(s['trigger_at'])}）自动触发一次 Flood 保护。\n\n下面可以改成循环（每隔 {minutes} 分钟触发一次不停）或指定次数；不选就是只触发一次，到时间自动关闭；随时用 /sustain_flood_off [账号] 取消。",
-                True, sustain_picker_keyboard(acct.get("phone"), s))
-        if cmd == "/sustain_flood_off":
-            res = await self.store.resolve_account_arg(args, cmd, accounts=await self._visible_guard_accounts(from_id))
-            if res.get("none"):
-                return await self.send_message(chat_id, "👥 还没有账号。点下面的「➕ 添加账号」按钮添加第一个账号。", True)
-            if res.get("error"):
-                return await self.send_message(chat_id, res["error"], True)
-            if res.get("needChoice"):
-                return await self.send_choice_prompt(
-                    chat_id, res["accounts"], f"{cmd} <手机号或名字>",
-                    lambda a: f"{cmd} {a.get('phone')}")
-            acct = res.get("account") or res["accounts"][0]
-            await self.store.clear_sustain(acct.get("phone"))
-            self._wake("")
-            return await self.send_message(chat_id, f"✅ 持续Flood保护已关闭【{account_label(acct)}】", True)
         if cmd == "/rename_account":
             if not args:
                 return await self.send_message(chat_id, "用法：/rename_account [手机号或名字] <新名字>\n例如：/rename_account 0968 小号", True)
@@ -2019,8 +1940,16 @@ class Bot:
             for acct in targets:
                 s = await self.account_summary(acct)
                 sustain = await self.store.get_sustain(acct.get("phone"))
+                _st = s['settings']
+                _aw = "让验证码失效" if _st.get("code_action") == "invalidate" else "Flood保护"
+                _guard_line = (f"🚨 紧急状态：验证码一出现立刻{_aw}" if s['guardSec'] == 0
+                               else f"{s['guardSec']} 秒无回复 → 自动{_aw}")
                 out += (f"\n【{account_label(acct)}】\n"
-                        f"验证码自动保护：{s['guardSec']} 秒无回复 → 自动冻结二级密码\n"
+                        f"验证码自动保护：{_guard_line}\n"
+                        f"熔断：{_st.get('code_breaker_window_min', 10)} 分钟内连续失效 "
+                        f"{_st.get('code_breaker_threshold', 3)} 次后触发Flood保护"
+                        f"{'（已关闭）' if not _st.get('code_breaker_threshold', 3) else ''}"
+                        f"{' · 已同步方案' if _st.get('code_sync') else ''}\n"
                         f"新设备自动注销：{s['revokeSec']} 秒无回复 → 自动注销\n"
                         f"异常告警：{'开 ✅' if s['settings']['alerts_enabled'] else '关（只自动处理，不弹窗）'}\n"
                         + (f"保护状态：{pause_line(s['settings'])}\n" if pause_line(s['settings']) else "")
@@ -2028,7 +1957,7 @@ class Bot:
                         f"待确认的验证码请求：{str(len(s['openCode'])) + ' 个' if s['openCode'] else '无'}\n"
                         f"Flood 状态：{frozen_line(s['frozen'], s['sustainLoop'])}\n"
                         f"持续Flood保护：{sustain_line(sustain)}\n")
-            out += "\n改时间：/set_guard <秒> [账号] 改自动冻结时间，/set_revoke <秒> [账号] 改自动注销时间（60–3600 秒，改完马上生效）。"
+            out += "\n改设置：验证码倒计时、新设备注销倒计时、验证码默认处理方案都在面板账号详情里改，改完马上生效。"
             return await self.send_message(chat_id, out, True)
         if cmd == "/flood_status":
             res = await self.store.resolve_account_arg(args, cmd, accounts=await self._visible_guard_accounts(from_id))
@@ -2071,7 +2000,7 @@ class Bot:
                 elif f:
                     out += "冻结记录损坏，读不出来。\n"
                 if s["openCode"]:
-                    out += f"待确认的验证码请求：{len(s['openCode'])} 个（超时会自动冻结二级密码）。\n"
+                    out += f"待确认的验证码请求：{len(s['openCode'])} 个（超时会自动触发Flood保护）。\n"
             if not any_flood:
                 out += "\n没有已记录的 Flood，也没有待确认的验证码请求。"
             else:
@@ -2245,53 +2174,6 @@ class Bot:
                 chat_id,
                 f"🔍 已安排检查账号【{account_label(res['account'])}】的 Flood 状态，监控端马上开始探测，结果会通知你。\n\n可能会收到一次验证码，忽略即可。",
                 True)
-        if cmd in ("/set_guard", "/set_revoke"):
-            seconds = None
-            rest = []
-            for a in args:
-                if seconds is None:
-                    parsed = parse_duration_to_seconds(a)
-                    if parsed is not None:
-                        seconds = parsed
-                        continue
-                    if _looks_like_duration(a):
-                        # 像时长但解析失败（比如 5x、1h30m）：回用法，不当成账号。
-                        return await self.send_message(chat_id, COMMAND_USAGE[cmd], True)
-                rest.append(a)
-            if seconds is None or seconds < 60 or seconds > 3600:
-                return await self.send_message(chat_id, COMMAND_USAGE[cmd], True)
-            accounts = await self._visible_guard_accounts(from_id)
-            if not accounts:
-                return await self.send_message(chat_id, "👥 还没有账号。点下面的「➕ 添加账号」按钮添加第一个账号。", True)
-            if not rest:
-                # 不填账号：默认改全部账号，不弹选账号的提示。
-                targets = accounts
-            else:
-                res = await self.store.resolve_account_arg(rest, cmd, accounts=await self._visible_guard_accounts(from_id))
-                if res.get("error"):
-                    return await self.send_message(chat_id, res["error"], True)
-                targets = [res["account"]]
-            which = "验证码无人确认后自动冻结二级密码" if cmd == "/set_guard" else "新设备无人确认后自动注销"
-            key = "auto_code_after" if cmd == "/set_guard" else "auto_revoke_after"
-            lines = []
-            first_settings = None
-            for acct in targets:
-                settings = await self.store.get_settings(acct.get("phone"))
-                settings[key] = seconds
-                await self.store.save_settings(acct.get("phone"), settings)
-                if first_settings is None:
-                    first_settings = settings
-                lines.append(f"【{account_label(acct)}】冻结 {settings['auto_code_after']} 秒，注销 {settings['auto_revoke_after']} 秒")
-            self._wake("")
-            if not rest:
-                return await self.send_message(
-                    chat_id,
-                    f"✅ 已设置：全部 {len(targets)} 个账号{which}的时间改成 {seconds} 秒，已生效。\n当前设置：\n" + "\n".join(lines),
-                    True)
-            return await self.send_message(
-                chat_id,
-                f"✅ 已设置：账号【{account_label(targets[0])}】{which}的时间改成 {seconds} 秒，已生效。\n当前设置：冻结 {first_settings['auto_code_after']} 秒，注销 {first_settings['auto_revoke_after']} 秒。",
-                True)
         # Unknown text / command from the owner: one short hint only, never the full help text.
         return await self.send_message(chat_id, "没这个指令，点左下角菜单或发 /help 查看全部指令。", True)
 
@@ -2343,6 +2225,13 @@ class Bot:
             await self.handle_code_decision(cb, "allow", p["phone"], p["id"])
             self._wake(f"code_allow:{p['phone']}:{p['id']}:{now_s}")
             return
+        if data.startswith("code_deny_invalidate:"):
+            p = parse_cb("code_deny_invalidate:")
+            if not await _phone_gate(p["phone"]):
+                return
+            await self.handle_code_decision(cb, "deny_invalidate", p["phone"], p["id"])
+            self._wake(f"code_deny_invalidate:{p['phone']}:{p['id']}:{now_s}")
+            return
         if data.startswith("code_deny_code:"):
             # Removed button (old alerts only): treat as a 2FA protection.
             p = parse_cb("code_deny_code:")
@@ -2378,91 +2267,6 @@ class Bot:
                 return
             await self.handle_decision(cb, "revoke", p["phone"], p["id"])
             self._wake(f"revoke:{p['phone']}:{p['id']}:{now_s}")
-            return
-        if data.startswith("sustain_flood_on:"):
-            parts = data.split(":")
-            try:
-                minutes = int(parts[1]) if len(parts) > 1 and parts[1] else None
-            except ValueError:
-                minutes = None
-            phone = normalize_phone(parts[2]) if len(parts) > 2 else None
-            if phone and not await _phone_gate(phone):
-                return
-            if phone and minutes is not None and 1 <= minutes <= SUSTAIN_MAX_MIN:
-                s = await self.store.set_sustain(phone, minutes)
-                self._wake("")
-                await self.answer_callback(cb.get("id"), f"已开启，{minutes} 分钟后触发")
-                await self.send_message(
-                    chat_id,
-                    f"✅ 持续Flood保护已开启【{display_phone(phone)}】\n{minutes} 分钟后（{fmt_time(s['trigger_at'])}）自动触发一次 Flood 保护。\n\n下面可以改成循环或指定次数；不选就是只触发一次，到时间自动关闭；随时用 /sustain_flood_off 取消。",
-                    True, sustain_picker_keyboard(phone, s))
-            else:
-                await self.answer_callback(cb.get("id"), "时间无效")
-            return
-        if data.startswith("sustain_flood_off:"):
-            parts = data.split(":")
-            phone = normalize_phone(parts[1]) if len(parts) > 1 else None
-            if phone and not await _phone_gate(phone):
-                return
-            if phone:
-                await self.store.clear_sustain(phone)
-                self._wake("")
-                await self.answer_callback(cb.get("id"), "已关闭")
-                await self.send_message(chat_id, f"✅ 持续Flood保护已关闭【{display_phone(phone)}】", True)
-            else:
-                await self.answer_callback(cb.get("id"), "账号无效")
-            return
-        if data.startswith("sustain_mode:loop:"):
-            parts = data.split(":")
-            phone = normalize_phone(parts[2]) if len(parts) > 2 else None
-            if phone and not await _phone_gate(phone):
-                return
-            s = await self.store.set_sustain_mode(phone, "loop") if phone else None
-            if s:
-                await self.answer_callback(cb.get("id"), "已改成循环")
-                self._wake("")
-                await self.send_message(
-                    chat_id,
-                    f"🔁 持续Flood保护已改成循环【{display_phone(phone)}】\n每 {s['minutes']} 分钟触发一次 Flood 保护，一直循环，直到用 /sustain_flood_off 取消。\n下次触发：{fmt_time(s['trigger_at'])}。",
-                    True)
-            else:
-                await self.answer_callback(cb.get("id"), "先设置一个时间")
-            return
-        if data.startswith("sustain_mode:count:"):
-            parts = data.split(":")
-            phone = normalize_phone(parts[2]) if len(parts) > 2 else None
-            if phone and not await _phone_gate(phone):
-                return
-            s = await self.store.get_sustain(phone) if phone else None
-            if s:
-                await self.answer_callback(cb.get("id"), "选次数")
-                await self.send_message(
-                    chat_id,
-                    f"🔢 持续Flood保护【{display_phone(phone)}】\n每 {s['minutes']} 分钟触发一次，选一共触发几次，到次数就自动停止。",
-                    True, sustain_count_keyboard(phone))
-            else:
-                await self.answer_callback(cb.get("id"), "先设置一个时间")
-            return
-        if data.startswith("sustain_count:"):
-            parts = data.split(":")
-            try:
-                n = int(parts[1]) if len(parts) > 1 and parts[1] else None
-            except ValueError:
-                n = None
-            phone = normalize_phone(parts[2]) if len(parts) > 2 else None
-            if phone and not await _phone_gate(phone):
-                return
-            s = (await self.store.set_sustain_mode(phone, "count", n)
-                 if phone and n is not None and 1 <= n <= 100 else None)
-            if s:
-                await self.answer_callback(cb.get("id"), f"共 {n} 次")
-                self._wake("")
-                await self.send_message(
-                    chat_id,
-                    f"🔢 持续Flood保护已设置【{display_phone(phone)}】\n每 {s['minutes']} 分钟触发一次 Flood 保护，共 {n} 次，到次数自动停止。\n下次触发：{fmt_time(s['trigger_at'])}。",
-                    True)
-            else:
-                await self.answer_callback(cb.get("id"), "次数无效")
             return
         # Generic fallback: strip an optional "cmd:" prefix and re-run as a typed command.
         cmd_text = data[4:] if data.startswith("cmd:") else data

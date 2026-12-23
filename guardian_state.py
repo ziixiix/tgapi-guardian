@@ -170,6 +170,15 @@ DEFAULT_SETTINGS = {
     "auto_revoke_after": 600,
     "alerts_enabled": True,
     "pause_until": 0,
+    # 验证码默认处理方案：倒计时结束走 Flood保护（flood）
+    # 还是让验证码失效（invalidate，官方 account.invalidateSignInCodes）；
+    # 熔断：window 分钟内连续失效 threshold 次后立刻触发 Flood保护
+    # （threshold=0 关闭熔断）；code_sync=已同步方案到其他账号的标记，
+    # 取消勾选即单独设置。auto_code_after=0 是紧急状态（立刻执行）。
+    "code_action": "flood",
+    "code_breaker_window_min": 10,
+    "code_breaker_threshold": 3,
+    "code_sync": False,
 }
 SETTINGS_AUTO_MIN = 60
 SETTINGS_AUTO_MAX = 3600
@@ -541,10 +550,20 @@ def get_settings(state, phone):
         return out
     for k in ("auto_code_after", "auto_revoke_after"):
         v = _js_number(s.get(k))
-        if math.isfinite(v) and SETTINGS_AUTO_MIN <= v <= SETTINGS_AUTO_MAX:
+        # 两个倒计时都是 0-3600 任意秒数（0=立刻执行）。
+        if math.isfinite(v) and 0 <= v <= SETTINGS_AUTO_MAX:
             out[k] = _js_round(v)
     if isinstance(s.get("alerts_enabled"), bool):
         out["alerts_enabled"] = s["alerts_enabled"]
+    if s.get("code_action") in ("flood", "invalidate"):
+        out["code_action"] = s["code_action"]
+    for k, lo, hi in (("code_breaker_window_min", 1, 1440),
+                      ("code_breaker_threshold", 0, 20)):
+        v = _js_number(s.get(k))
+        if math.isfinite(v) and lo <= v <= hi:
+            out[k] = _js_round(v)
+    if isinstance(s.get("code_sync"), bool):
+        out["code_sync"] = s["code_sync"]
     pu = _js_number(s.get("pause_until"))
     if math.isfinite(pu) and (pu == -1 or pu >= 0):
         out["pause_until"] = _js_round(pu)
@@ -559,7 +578,7 @@ def save_settings(state, phone, settings):
 
 def apply_settings_update(state, phone, updates):
     """Mirror of the Worker's /guard-settings + /set_guard validation:
-    auto times must be integers 60-3600 (bool rejected — JS
+    auto times must be integers 0-3600 (bool rejected — JS
     Number.isInteger(true) is false too), alerts_enabled must be a bool.
     Raises ValueError on a bad value (the Worker answers ok:false);
     on success saves and returns the new settings dict. Unknown keys
@@ -569,7 +588,9 @@ def apply_settings_update(state, phone, updates):
         if updates.get(k) is None:
             continue
         v = updates[k]
-        if isinstance(v, bool) or not isinstance(v, int):
+        if isinstance(v, bool):
+            raise ValueError("%s out of range" % k)
+        if not isinstance(v, int):
             # The Worker takes Number(body[k]) then requires isInteger;
             # a float like 300.5 or a non-numeric string fails there.
             # Accept integral floats/strings the same way Number() would.
@@ -578,15 +599,37 @@ def apply_settings_update(state, phone, updates):
             except Exception:
                 num = math.nan
             if not math.isfinite(num) or int(num) != num:
-                raise ValueError("%s must be an integer 60-3600" % k)
+                raise ValueError("%s must be an integer 0-3600" % k)
             v = int(num)
-        if not SETTINGS_AUTO_MIN <= v <= SETTINGS_AUTO_MAX:
-            raise ValueError("%s must be an integer 60-3600" % k)
+        if not 0 <= v <= SETTINGS_AUTO_MAX:
+            raise ValueError("%s out of range" % k)
         settings[k] = int(v)
     if updates.get("alerts_enabled") is not None:
         if not isinstance(updates["alerts_enabled"], bool):
             raise ValueError("alerts_enabled must be boolean")
         settings["alerts_enabled"] = updates["alerts_enabled"]
+    if updates.get("code_action") is not None:
+        if updates["code_action"] not in ("flood", "invalidate"):
+            raise ValueError("code_action must be flood or invalidate")
+        settings["code_action"] = updates["code_action"]
+    for k, lo, hi in (("code_breaker_window_min", 1, 1440),
+                      ("code_breaker_threshold", 0, 20)):
+        if updates.get(k) is None:
+            continue
+        v = updates[k]
+        if isinstance(v, bool):
+            raise ValueError("%s out of range" % k)
+        try:
+            num = _js_number(v)
+        except Exception:
+            num = math.nan
+        if not math.isfinite(num) or int(num) != num or not lo <= num <= hi:
+            raise ValueError("%s out of range" % k)
+        settings[k] = int(num)
+    if updates.get("code_sync") is not None:
+        if not isinstance(updates["code_sync"], bool):
+            raise ValueError("code_sync must be boolean")
+        settings["code_sync"] = updates["code_sync"]
     save_settings(state, phone, settings)
     return settings
 
