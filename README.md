@@ -2,7 +2,7 @@
 
 简体中文 | [English](README.en.md)
 
-作者：TG https://t.me/ziixiix
+作者：TG [@ziixiix](https://t.me/ziixiix)
 
 一个进程同时做两件事：Telegram 接码面板（收验证码、管理会话）和 TG Guardian 反登录守护（看住你的账号，有人异地登录或盗用验证码时立刻提醒你，一键放行、踢掉，或让验证码直接失效）。不用 Cloudflare，所有东西都在你自己的服务器上跑。
 
@@ -301,4 +301,4 @@ python3 -m unittest discover -s tests -p "test_guardian_state.py" # 本地状态
 
 MIT License，详见 LICENSE。
 
-作者：TG https://t.me/ziixiix
+作者：TG [@ziixiix](https://t.me/ziixiix)

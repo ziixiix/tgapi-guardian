@@ -2,7 +2,7 @@
 
 [简体中文](README.md) | English
 
-Author: TG https://t.me/ziixiix
+Author: TG [@ziixiix](https://t.me/ziixiix)
 
 One process does two things: a Telegram login-code panel (receive codes, manage sessions) and TG Guardian anti-login protection (watch your accounts, alert you instantly when someone logs in from elsewhere or abuses your login code, and let you approve, kick, or invalidate the code in one tap). No Cloudflare — everything runs on your own server.
 
@@ -300,4 +300,4 @@ Tests don't touch the network or real accounts: telethon / segno / pywebpush are
 
 MIT License, see LICENSE.
 
-Author: TG https://t.me/ziixiix
+Author: TG [@ziixiix](https://t.me/ziixiix)
