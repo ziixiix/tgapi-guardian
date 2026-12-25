@@ -8,7 +8,7 @@ Skip the intro, start here: [ Deployment guide (Fork / own server / AI deploymen
 
 One process does two things: a Telegram login-code panel (receive codes, manage sessions) and TG Guardian anti-login protection (watch your accounts, alert you instantly when someone logs in from elsewhere or abuses your login code, and let you approve, kick, or invalidate the code in one tap). No Cloudflare — everything runs on your own server.
 
-This is the panel edition (v0.7.3).
+This is the panel edition (v0.7.4).
 
 ## What it does
 
@@ -31,7 +31,7 @@ This is the panel edition (v0.7.3).
 
 ### Mini App (the full panel inside the Telegram bot)
 - The bot main menu's "📱 Open panel" button opens the full panel inside Telegram (dashboard, accounts, add account, session download, anti-login — everything). In fullscreen, the status-bar color follows the panel background (dark text on light panels, white text on dark), so the time and signal stay readable.
-- **Authorization management**: in the dashboard's authorization section, grant panel access by Telegram user ID (TGID) and pick the visible scope — "only accounts they added" (default for new grants) or "all accounts"; each grant card has a scope control you can change anytime, effective immediately. The section title likewise has a magnifier (search by TGID), an eye (TGID masking, synced with account masking), and a v-shaped expand/collapse button (5 shown by default, state remembered). The owner and password login always see all accounts. Authorized people can also use the bot, but only see accounts within their scope there too; push notifications are filtered by scope as well.
+- **Authorization management**: in the dashboard's authorization section, grant panel access by Telegram user ID (TGID) and pick the visible scope — "only accounts they added" (default for new grants) or "all accounts"; each grant card has a scope control you can change anytime, effective immediately. The section title likewise has a magnifier (search by TGID), an eye (TGID masking, synced with account masking), and a v-shaped expand/collapse button (5 shown by default, state remembered). The owner and password login always see all accounts. Authorized people can also use the bot, but only see accounts within their scope there too; bot alerts and push notifications follow the same scope — "all accounts" grants receive every account's alerts plus startup notices, "only accounts they added" grants receive only their own accounts' alerts.
 - **Add account (Mini App web form)**: tap "➕ Add account", enter the phone number to get a code, then enter the code and 2FA password (leave blank if none) in one submit to finish logging in on the spot; QR login is also available on the page, with the QR code shown inline, valid 30 seconds and auto-refreshing. Codes and 2FA passwords only go through this web form, never through chat messages — sending your own login code as a message invalidates it, so there are no /code or /2fa commands.
 - Accounts added via the bot join both the code panel and anti-login protection by default; accounts added in the panel are code-only by default — go to the anti-login page and tap "Add protection" to protect them (the box hides itself when there is nothing to add).
 - The v-shaped button next to TGAPI at the top of the panel collapses/expands the menu and remembers its state; the bot Mini App panel doesn't show "Log out".
