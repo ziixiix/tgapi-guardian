@@ -1,6 +1,6 @@
 """guardian.py — 反登录守护核心：新设备登录监测、Flood/2FA 保护与处置
 
-TG Guardian Monitor — merged into the tgapi panel (v0.7.2)
+TG Guardian Monitor — merged into the tgapi panel (v0.7.3)
 Author: TG https://t.me/ziixiix
 - v0.6.0-panel.1: MERGED into the tgapi code panel process (step 1). The
   guardian logic now runs as a module inside the panel, on the panel's own
@@ -226,7 +226,7 @@ logging.basicConfig(
 log = logging.getLogger("tg-guardian-mtproto")
 
 
-VERSION = "v0.7.2"
+VERSION = "v0.7.3"
 
 def norm_phone(p) -> str:
     """Digits-only phone. The Worker normalizes phones to digits-only,

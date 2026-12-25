@@ -1,6 +1,6 @@
 """test_merged.py — 面板与守护合并版测试
 
-Merged tgapi panel + TG Guardian (v0.7.2) — tests.
+Merged tgapi panel + TG Guardian (v0.7.3) — tests.
 
 Ported from the standalone monitor's stub tests (v0.5.33 scenarios:
 Mini App QR branches, same-pass 2FA, submit directive, fast poll,
@@ -201,7 +201,7 @@ G.API_HASH = "testhash"
 
 # The backend instance the guardian module built at import reads env
 # (empty here); every test patches its methods with capture stubs.
-check("VERSION is v0.7.2", G.VERSION == "v0.7.2", G.VERSION)
+check("VERSION is v0.7.3", G.VERSION == "v0.7.3", G.VERSION)
 check("guardian disabled without env credentials", G.guardian_enabled() is False)
 
 # True originals (the ported scenarios monkeypatch these; restore after).
@@ -769,7 +769,7 @@ G.BACKEND.report_onboard_qr = GB.GuardianBackend.report_onboard_qr.__get__(G.BAC
 G.BACKEND.send_qr_photo = GB.GuardianBackend.send_qr_photo.__get__(G.BACKEND)
 
 # =======================================================================
-# Merged-build scenarios (v0.7.2)
+# Merged-build scenarios (v0.7.3)
 # =======================================================================
 
 class FakeGuardClient:
