@@ -4,6 +4,8 @@
 
 Author: TG [@ziixiix](https://t.me/ziixiix)
 
+Deployment: [ Deployment guide (Fork / own server / AI deployment)](#deployment-guide)
+
 One process does two things: a Telegram login-code panel (receive codes, manage sessions) and TG Guardian anti-login protection (watch your accounts, alert you instantly when someone logs in from elsewhere or abuses your login code, and let you approve, kick, or invalidate the code in one tap). No Cloudflare — everything runs on your own server.
 
 This is the panel edition (v0.7.2).
@@ -100,7 +102,6 @@ What each file in the repo does:
 |---|---|
 | `README.md` | Project readme (Chinese) |
 | `README.en.md` | Project readme (this file, English) |
-| `DEPLOY.md` | Deployment guide: step-by-step self-hosting and FAQ (Chinese) |
 | `LICENSE` | Open-source license (MIT) |
 
 **Tests**
@@ -111,74 +112,172 @@ What each file in the repo does:
 | `tests/test_bot.py` | Bot frontend tests |
 | `tests/test_guardian_state.py` | Local state storage tests |
 
-## Quick start
 
-### 1. Prerequisites
+## Deployment guide
+TG Guardian supports Fork deployment. Without your own server, fork this repo and deploy it on a container cloud platform such as Northflank; with a server, use Docker Compose. Both run the same code — the only difference is who hosts the long-running process.
 
-You need:
+### Pick a deployment option
 
-- A Telegram account (the one to be guarded).
-- A server that can run Python long-term (VPS, home computer, Raspberry Pi all work; Python 3.12+ — the code uses 3.12 syntax and older versions raise SyntaxError; with docker compose you don't need to care, the image is already 3.12).
-- A Telegram bot (created in step 2).
+| Option | For whom | Domain | Mini App |
+|---|---|---|---|
+| **Option 1: Fork + container cloud (recommended)** | No server | None to buy; platform HTTPS subdomain | Works |
+| Option 2: Own server + domain | Has server and domain | Required; Caddy auto HTTPS | Works |
+| Option 3: Own server, no domain | Has server, no domain | Not needed; port 8000 direct | Doesn't work |
+| Option 4: Run Python directly | Manages processes/reverse proxy themselves | Depends on your proxy | Needs HTTPS |
+| Option 5: AI deployment | Doesn't want to do it manually; has an AI assistant that can operate a server/platform | Depends on the option the AI picks | Same as above |
 
-### 2. Create a Telegram bot
+> ### About domains
+>
+> **The panel + bot themselves need no domain.** Only the **Mini App** (opening the panel inside the Telegram bot) needs an **HTTPS URL**. With Fork + container cloud, the platform's HTTPS subdomain works as-is; on your own server, use this repo's `docker-compose.yml` and set `DOMAIN=yourdomain` in `.env` (writing `https://yourdomain` also works, it's stripped automatically); Caddy requests certificates and reverse-proxies automatically — **no hand-written reverse-proxy config**. Set `MINIAPP_ORIGIN` to `https://yourdomain`. **If you don't use the Mini App, leave `MINIAPP_ORIGIN` empty** — browser panel + bot commands work fine with no domain at all.
 
-1. Open @BotFather in Telegram, send `/newbot`, and follow the prompts to pick a name and username.
-2. Save the **BOT_TOKEN** it gives you (a long `digits:letters` string).
-3. Message @userinfobot anything; it replies with your Telegram user ID. Save that **OWNER_ID** (a number).
+### Prerequisites (all options)
 
-### 3. Get a Telegram API ID / Hash (optional but recommended)
+1. **Create a bot**: message @BotFather → `/newbot`, pick a name and username, save the `BOT_TOKEN` (a long `digits:letters` string).
+2. **Your numeric ID**: message @userinfobot anything to get your `OWNER_ID`. Only this ID can use the bot.
+3. Pick a strong **panel admin password** (`TGAPI_ADMIN_PASSWORD`). Without it the process refuses to start; it never runs with a default password.
+4. **Telegram API ID / Hash (optional but strongly recommended)**: open [ my.telegram.org ](https://my.telegram.org) → **API development tools** → any app name (e.g. `tgapi-guardian`), platform Desktop, rest blank; save `API_ID` and `API_HASH`. ⚠️ It runs without them (built-in official desktop credentials), but every deployment then shares one credential: identical device profiles, easy rate-limit collisions and risk-flag association, and if the credential gets restricted everyone sharing it is affected. **Fill in your own before adding accounts** (free to apply; switching midway may require re-login).
 
-1. Open https://my.telegram.org and log in with your Telegram account.
-2. Click **API development tools**, enter any app name (e.g. `tgapi-guardian`), platform Desktop, leave the rest blank, and create it.
-3. Save the **API_ID** (number) and **API_HASH** (string). These identify "your app", not your account, and one pair is shared by all your accounts. ⚠️ It runs without them too (falls back to the built-in official desktop credentials), but that's risky: every deployment shares the same credentials, device profiles look identical, rate limits collide easily, accounts can get risk-flagged together, and if the credential gets restricted everyone sharing it is affected at once. Strongly recommended to fill in your own before adding accounts (free to apply; switching midway may require logging in again).
+`BOT_TOKEN`, the panel password and `API_HASH` are secrets: put them only in platform environment variables or the server's `.env`, **never in your fork, never committed to Git, never posted in a group**. A fork is a public repo — writing secrets into it publishes them.
 
-### 4. Deploy
+### Option 1: Fork + container cloud (recommended, no server needed)
 
-> **About domains**: **the panel + bot themselves need no domain.** Only the **Mini App** (opening the panel inside the Telegram bot) needs an **HTTPS URL**. On your own server, use this repo's `docker-compose.yml` and set `DOMAIN=yourdomain` in `.env` (writing `https://yourdomain` also works, it's stripped automatically); Caddy requests certificates and reverse-proxies automatically — **no hand-written reverse-proxy config**. Set `MINIAPP_ORIGIN` to `https://yourdomain`. **If you don't use the Mini App, leave `MINIAPP_ORIGIN` empty** — browser panel + bot commands work fine with no domain at all. See [DEPLOY.md](DEPLOY.md) for the detailed fill-in-the-blanks guide (Chinese).
+The platform provides an HTTPS subdomain, so no domain purchase and no reverse-proxy setup, and the Mini App works right away. Northflank is used as the example; any container platform that builds a Dockerfile from a GitHub repo, mounts a persistent volume and exposes a public port works the same way.
 
-#### Option 1: docker compose + Caddy automatic HTTPS (recommended)
+#### Step 1: Fork the repo
+
+Open [ ziixiix/tgapi-guardian ](https://github.com/ziixiix/tgapi-guardian) and click **Fork** (top right) into your own GitHub account. Don't edit code in your fork — updates come from syncing upstream, and edits cause conflicts.
+
+#### Step 2: Create the service on the platform
+
+1. Create a service/app, choose **deploy from a GitHub repository**, connect GitHub and pick your forked `tgapi-guardian` repo, branch `main`.
+2. Build from the repo-root **`Dockerfile`** (not the platform's auto-detected language runtime).
+3. If asked for a start command, leave it empty to use the image default.
+
+#### Step 3: Set environment variables
+
+Add each of these in the platform's **environment variables** settings (the platform reads only what's set there, not the repo's `.env.example`):
+
+| Variable | Value |
+|---|---|
+| `TGAPI_ADMIN_PASSWORD` | Your panel admin password |
+| `BOT_TOKEN` | Bot token from @BotFather |
+| `OWNER_ID` | Your Telegram numeric ID |
+| `GUARD_BOT_POLLING` | `1` (**required** — without it the bot never starts) |
+| `API_ID` / `API_HASH` | Your own API credentials, strongly recommended (prerequisite step 4) |
+
+Don't set `DOMAIN` (that's for Caddy on your own server). Leave `MINIAPP_ORIGIN` empty for now; you'll fill it in step 5 once you have the platform address.
+
+#### Step 4: Persistent volume + public port (most important)
+
+1. **Mount a persistent volume** at **`/app/sessions`**. Account login sessions and guardian state live there. **Without it, a container restart wipes all accounts** — don't skip this.
+2. **Port**: add port `8000` as **public (HTTP)**; the platform gives you an `https://xxx` address.
+
+Deploy, wait for build and startup, then open `https://platform-address/admin` and log in with `TGAPI_ADMIN_PASSWORD`.
+
+#### Step 5: Enable the Mini App (optional)
+
+1. Back in platform environment variables, add `MINIAPP_ORIGIN` = `https://platform-address` (the address from step 4, no trailing slash), save and redeploy once.
+2. @BotFather → your bot → Bot Settings → Menu Button / Mini App, URL `https://platform-address/app`.
+3. Send `/start` to your bot and tap "📱 Open panel" in the main menu; the full panel opening inside Telegram means it works.
+
+#### Updating later
+
+When upstream releases a new version: open your fork → **Sync fork** → **Update branch**. Platforms connected to the repo rebuild automatically; if auto-deploy is off, redeploy manually once. Sessions and settings in the volume are untouched — no need to re-add accounts.
+
+#### Fork deployment notes
+
+- **Session files are account login credentials**; pick a trustworthy platform. With `sessions/` anyone can log in as you without a code — never download and send those files to anyone.
+- **Free tiers: watch sleep and volume size.** The guardian must stay online long-term; avoid tiers that sleep for long stretches — asleep means unguarded and no alerts.
+- A few minutes without a running instance during platform restarts/migrations is normal; frequent restarts mean switching tier or platform.
+- No secrets in the fork. Environment variables go in the platform backend only; never commit `.env` (`.gitignore` already excludes it — don't force-add).
+
+### Option 2: Own server + domain (Docker Compose + Caddy auto HTTPS)
+
+Requires Docker on the server, DNS pointing at it, and ports 80/443 open and free.
 
 ```bash
 git clone https://github.com/ziixiix/tgapi-guardian.git
 cd tgapi-guardian
 cp .env.example .env
-# Edit .env: fill TGAPI_ADMIN_PASSWORD / BOT_TOKEN / OWNER_ID,
-# DOMAIN=yourdomain, MINIAPP_ORIGIN=https://yourdomain (point DNS at the server first, open 80/443)
+# Edit .env: TGAPI_ADMIN_PASSWORD / BOT_TOKEN / OWNER_ID,
+# API_ID / API_HASH (recommended), DOMAIN=yourdomain,
+# MINIAPP_ORIGIN=https://yourdomain, keep GUARD_BOT_POLLING=1
 docker compose up -d
 ```
 
-Open `https://yourdomain/admin` and log in with `TGAPI_ADMIN_PASSWORD`. Certificate issuance, renewal and reverse proxying are all handled by Caddy. Sessions live in `./sessions` (compose mounts the volume), survive restarts — don't delete that directory.
+Open `https://yourdomain/admin`, log in and add accounts; send `/start` to your bot. Certificate issuance, renewal and reverse proxying are all handled by Caddy. Sessions live in `./sessions` (compose mounts the volume) and survive restarts — don't delete that directory.
 
-#### Option 2: no domain, direct port
+Mini App (optional): @BotFather → your bot → Bot Settings → Menu Button / Mini App, URL `https://yourdomain/app`.
 
-No file edits needed; use the no-domain compose file: `docker compose -f docker-compose.nodomain.yml up -d --build` (picking this file in Baota's Docker manager also works). Leave `DOMAIN` / `MINIAPP_ORIGIN` unset and open the panel at `http://serverIP:8000/admin`. Panel and bot work fully; only the Mini App is unavailable (it needs an HTTPS URL, see above).
+Update with `git pull && docker compose up -d --build`; `sessions/` and `.env` are untouched.
 
-Or skip Docker and run it directly:
+### Option 3: Own server, no domain (port 8000 direct)
+
+No file edits; use the no-domain compose file:
 
 ```bash
+git clone https://github.com/ziixiix/tgapi-guardian.git
+cd tgapi-guardian
+cp .env.example .env
+# Edit .env: TGAPI_ADMIN_PASSWORD / BOT_TOKEN / OWNER_ID,
+# API_ID / API_HASH (recommended), keep GUARD_BOT_POLLING=1;
+# leave DOMAIN / MINIAPP_ORIGIN unset
+docker compose -f docker-compose.nodomain.yml up -d --build
+```
+
+(Picking `docker-compose.nodomain.yml` in Baota's Docker manager also works; note `.env` must sit next to the compose file — Baota's environment-variable form and the directory `.env` are different things, and values in the wrong place never reach the program.)
+
+Open the panel at `http://serverIP:8000/admin`. Panel and bot work fully; only the Mini App is unavailable (it needs an HTTPS URL, see above). This is plain HTTP — the panel password crosses the network unencrypted — so treat it as trusted-network or temporary use; long-term, prefer option 1 or 2.
+
+### Option 4: Run Python directly (no Docker)
+
+Requires **Python 3.12+** (the code uses 3.12 syntax; older versions raise `SyntaxError: f-string: unmatched '['`. Panel-bundled Pythons such as Baota's are often old — don't run it with those).
+
+```bash
+git clone https://github.com/ziixiix/tgapi-guardian.git
+cd tgapi-guardian
 pip install -r requirements.txt
 cp .env.example .env
-# Edit .env and fill in the variables
+# Edit .env, then load it into the environment before starting
+# (the program reads environment variables only, not the .env file):
+set -a; . ./.env; set +a
 python3 main.py
 ```
 
-#### Option 3: container cloud platforms (Northflank etc., no server needed)
+The panel listens on port `8000` (`PORT` to change). For HTTPS and the Mini App, put your own reverse proxy (Caddy/Nginx) in front and set `MINIAPP_ORIGIN` to its HTTPS address. Manage process supervision (autostart, crash restart) yourself with systemd or supervisor, and don't delete `sessions/`.
 
-Without your own server, deploy to a container cloud platform like Northflank: the platform provides an HTTPS subdomain, so no domain purchase and no reverse-proxy setup, and the Mini App works right away.
+### Option 5: AI deployment (hand this guide to an AI)
 
-1. Fork this repo to your own GitHub.
-2. Create a service on the platform, deploy from the GitHub repo, build from the repo-root `Dockerfile`.
-3. Set `TGAPI_ADMIN_PASSWORD` / `BOT_TOKEN` / `OWNER_ID` in the platform's environment variables (your own API credentials recommended, see previous step). Don't set `DOMAIN` (that's for Caddy on your own server).
-4. **Mount a persistent volume** at `/app/sessions`. Without it, a container restart wipes all accounts — this is the most important step.
-5. Open port `8000` as public; the platform gives you an `https://xxx` address. Open `https://platform-address/admin` to log in.
-6. For the Mini App: set `MINIAPP_ORIGIN` to `https://platform-address`, and in BotFather set the Menu Button / Mini App URL to `https://platform-address/app`.
+Let an AI assistant that can operate a browser, server or cloud platform (Muse, Claude, Codex, etc.) deploy it following this guide. AI deployment isn't a fifth hosting type — the AI executes one of the four options above for you: option 1 (Fork + container cloud) without a server, option 2/3 with one.
 
-Note: session files are account login credentials, so pick a trustworthy platform; on free tiers watch sleep behavior and volume size — the guardian needs to stay online long-term, so avoid tiers that sleep for long stretches.
+Copy this prompt to the AI and answer its questions:
 
-#### Server can't reach Telegram (e.g. mainland China hosts): set a proxy
+```text
+Deploy this project for me: https://github.com/ziixiix/tgapi-guardian
+Read the "Deployment guide" section of the repo README in full before starting. Requirements:
+1. No server from me = option 1 (Fork + container cloud); server provided = option 2/3.
+2. Environment variables must be complete: TGAPI_ADMIN_PASSWORD, BOT_TOKEN, OWNER_ID,
+   GUARD_BOT_POLLING=1, plus API_ID/API_HASH if I provide them.
+3. The persistent volume must mount at /app/sessions and port 8000 must be public;
+   deployment is not done until both are confirmed.
+4. Secrets go only into platform environment variables or the server .env — never into
+   the repo, never committed to Git, and never repeat my token or password back to me.
+5. Verify afterwards: panel /admin opens and logs in, shows server online,
+   bot replies to /start and /status. Report the panel address and verification
+   results; state plainly anything unverified instead of claiming success.
+6. I enter add-account codes and 2FA passwords myself in the panel/Mini App;
+   don't ask me to send codes in chat.
+```
 
-Add one line to `.env` and all outbound connections (account MTProto + bot Bot API) go through it:
+Three things to watch:
+
+- **How secrets reach the AI**: fill `BOT_TOKEN`, panel password and `API_HASH` into the platform backend yourself when you can, and let the AI do the rest; if they must pass through the AI, consider resetting the token in @BotFather and changing the panel password after deployment. Login codes and 2FA passwords never go in chat — enter them on the add-account page yourself.
+- **Two must-check items**: the `/app/sessions` volume and `GUARD_BOT_POLLING=1`. These are what AIs most often miss — no volume means accounts wiped on restart, no polling means a dead bot. Have it show a screenshot or the config as proof.
+- **Platform account access**: after the AI operates your GitHub/cloud accounts, review what services it created, which ports it opened and which environment variables it set; delete anything you don't recognize. Session files are login credentials — use trustworthy platforms and AI tools.
+
+### Server can't reach Telegram (e.g. mainland China hosts): set a proxy
+
+Add one line to `.env` or the platform environment variables and all outbound connections (account MTProto + bot Bot API) go through it:
 
 ```ini
 TG_PROXY=socks5://username:password@proxyhost:port
@@ -186,20 +285,60 @@ TG_PROXY=socks5://username:password@proxyhost:port
 TG_PROXY=http://username:password@proxyhost:port
 ```
 
-An `https://` prefix is treated as HTTP CONNECT; unset = direct connection. A malformed format fails startup with a clear error showing the correct format — it never silently falls back to direct; the startup log prints `Telegram 出站连接：socks5://host:port` (no username/password) so you can confirm the proxy is active.
+- An `https://` prefix is treated as HTTP CONNECT; unset = direct.
+- A malformed format fails startup with a clear error — never a silent direct fallback.
+- The startup log prints `Telegram 出站连接：socks5://host:port` (no credentials); check that line to confirm the proxy is active (`docker compose logs app` for compose).
+- Web Push doesn't use this proxy; on proxy-only networks push may fail while guardian and bot alerts keep working.
 
-On first start there are no accounts yet; log into the panel and add accounts as in the next step.
+### First use: add accounts + verify the deployment
 
-### 5. Add accounts
+1. Open `/admin`, log in, and confirm "server online" shows on the panel/anti-login page.
+2. Add an account: panel "Add account" page, or the bot main menu's "➕ Add account" (Mini App). Enter the phone number (with country code) to get a code, then enter code + 2FA password (blank if none) in one submit; QR login also works. Codes and 2FA passwords go only through this web form — **never send them as chat messages**, since the owner sending a login code as a message invalidates it.
+3. Bot-added accounts join code panel + anti-login protection by default; panel-added accounts are code-only — tap "Add protection" on the anti-login page to protect them.
+4. Send the bot `/start` and `/status`; replies showing your new account mean the deployment works.
+5. Tune per account in the panel detail: default code-handling scheme (invalidate/Flood protection, circuit breaker, sync), both countdowns, sustained Flood protection — all panel settings, effective immediately, no bot commands for them.
 
-Accounts are added in the panel or the bot; no phone numbers to pre-fill in environment variables. Two ways:
+### Backup and migration
 
-- **In the bot (recommended)**: tap "➕ Add account" in the bot's main menu to open the add page (Mini App) inside the bot: enter the phone number (with country code, `+` and spaces allowed) and a display name, tap "Send code"; enter the code Telegram sends you, plus the 2FA password if the account has one (leave blank if not), tap "Submit login" — done in one go. QR login is also available on the page.
-- **In the panel**: open the panel's "Add account" page; same flow.
+To back up or move servers, take exactly one thing: **the whole `sessions/` directory** (session files, guardian state, authorization list, push keys). Put it back in place on the new machine with the same environment variables and accounts/settings are all there, no re-login. `sessions/` is a login credential — don't upload backups to public drives or send them to anyone.
 
-Afterwards `/accounts` in the bot lists all accounts. Bot-added accounts join both code panel and anti-login protection by default; panel-added accounts are code-only by default — go to the panel anti-login page and tap "Add protection" to protect them.
+### Environment variables
 
-### 6. Common bot commands
+| Variable | Required | Description |
+|---|---|---|
+| `TGAPI_ADMIN_PASSWORD` | ★ | Panel admin password; refuses to start if unset |
+| `BOT_TOKEN` | ★ | Bot token from @BotFather |
+| `OWNER_ID` | ★ | Your Telegram numeric ID; only this ID can use the bot |
+| `GUARD_BOT_POLLING` | ★ | Must be `1` for bot long polling; prefilled in `.env.example`, add manually on platforms |
+| `API_ID` / `API_HASH` | | ⚠️ Optional but strongly recommended to use your own: apply free at [ my.telegram.org ](https://my.telegram.org), fill in before adding accounts (switching midway may require re-login). Unset uses the built-in official desktop credentials — shared by every deployment, identical device profiles, easy rate-limit collisions and risk-flag association; if restricted, everyone sharing it is affected |
+| `MINIAPP_ORIGIN` | | Mini App HTTPS address, e.g. `https://yourdomain` or `https://platform-address` (no trailing slash); empty without the Mini App |
+| `DOMAIN` | | Option 2 only: Caddy domain in compose (auto HTTPS); unused otherwise |
+| `TG_PROXY` | | `socks5://[user:pass@]host:port` or `http://...`; fill in when Telegram is unreachable, empty = direct |
+| `GUARD_BOT_TAKEOVER` | | `1` deletes the bot's old webhook once at startup; use if the bot had a webhook and receives nothing, otherwise keep `0` |
+| `PORT` | | Panel listen port, default `8000`; on container platforms usually unchanged, just expose it |
+| `DISPLAY_TZ` | | Panel display timezone, default `Asia/Taipei` |
+| `AUTO_CODE_AFTER` | | Seconds before a code alert auto-runs the default scheme, default `300`, range 0–3600 (0 = emergency, immediate); per-account adjustable in the panel |
+| `AUTO_REVOKE_AFTER` | | Seconds before a new-device alert auto-revokes, default `600`, range 0–3600 (0 = immediate); per-account adjustable in the panel |
+| `PHONE` | | Legacy seed account phone (with country code); unset is fine, accounts are added in panel/bot |
+| `CHECK_INTERVAL` / `POLL_INTERVAL` / `HEARTBEAT_INTERVAL` / `ONBOARD_POLL_INTERVAL` / `DISCONNECT_EXIT_AFTER` | | Guardian polling/tuning values; defaults in `.env.example`, normally untouched |
+| `GUARDIAN_STATE_PATH` | | Guardian state file path, default `sessions/guardian_state.json` |
+| `VAPID_PRIVATE_KEY` | | Web Push VAPID private key (base64url); unset auto-generates into `sessions/vapid.json` |
+
+### FAQ
+
+- **Bot doesn't respond**: first check `GUARD_BOT_POLLING` is `1` (the easiest thing to miss on platforms); then `BOT_TOKEN`/`OWNER_ID` typos (the sender must be `OWNER_ID` themselves); if the bot previously had a webhook, set `GUARD_BOT_TAKEOVER=1` and restart once. Still dead means the server can't reach Telegram — switch servers or set `TG_PROXY`.
+- **Panel opens but shows offline / guardian not started**: usually `BOT_TOKEN` or `OWNER_ID` missing, which disables the guardian; fill them in and restart.
+- **Exits immediately with a password error**: `TGAPI_ADMIN_PASSWORD` unset or empty. On platforms check the variable saved and redeploy; with compose check `.env` sits next to the compose file and the `change-me-to-a-strong-password` placeholder was replaced.
+- **Accounts gone after restart**: sessions weren't persisted. Fork + platform means the volume is missing or mounted at the wrong path — it must be `/app/sessions`; with compose, don't delete `./sessions`. Carry the whole `sessions/` when migrating.
+- **Mini App won't open**: it must be HTTPS. Check `MINIAPP_ORIGIN` is your HTTPS address (no trailing slash), @BotFather has `https://your-address/app`, and you redeployed after changing it. Panel and bot need no domain (see top).
+- **Platform didn't auto-deploy after Sync fork**: syncing only updated GitHub; redeploy manually if auto-deploy is off. Build failures: check platform build logs and confirm the build still uses the root `Dockerfile`.
+- **Sync fork reports conflicts**: you edited code in your fork. If nothing important, discard your commits on the fork page and sync upstream; from now on don't edit the fork — settings live in environment variables and the panel.
+- **TG_PROXY format error at startup**: follow the format in the error, `socks5://[username:password@]host:port`, including the port.
+- **`SyntaxError: f-string: unmatched '['`**: Python too old; the code needs 3.12+. Deploy with Docker (image is 3.12) or upgrade Python.
+- **Ports 80/443 taken (option 2)**: another site/reverse proxy is on the server. Use option 3 direct port, or have the existing proxy forward your domain to panel port 8000 (then `MINIAPP_ORIGIN` is that HTTPS domain).
+- **Can't kick a new device right after deploying**: a monitor session younger than 24 hours can't terminate other sessions — a Telegram restriction (FRESH_RESET_AUTHORISATION_FORBIDDEN), not a bug. On day one, rely on code invalidation / Flood protection and ending sessions manually in Telegram.
+
+## Common bot commands
 
 | Command | Description |
 | --- | --- |
@@ -227,41 +366,6 @@ Afterwards `/accounts` in the bot lists all accounts. Bot-added accounts join bo
 
 > Time settings (code countdown, new-device auto-revoke countdown, both 0–3600 seconds), the default code-handling scheme (invalidate/Flood protection/circuit breaker/sync), and sustained Flood protection are all set in the panel account detail — there are no bot commands for them.
 
-### 7. Mini App setup (optional)
-
-To open the full panel as a Mini App in the bot:
-
-1. Send `/newapp` to @BotFather for your bot and follow the prompts (Web App URL: `https://yourdomain/app`).
-2. Set `MINIAPP_ORIGIN` to `https://yourdomain` (your compose/Caddy domain) and `GUARD_BOT_POLLING=1`.
-3. A "📱 Open panel" button appears in the bot's main menu; tap it for the full panel.
-
-The Mini App requires an HTTPS URL; the panel and bot themselves need no domain, and without the Mini App you leave `MINIAPP_ORIGIN` empty. Granting panel access to others is done by TGID in the dashboard authorization section, with a visible-scope choice (only accounts they added / all accounts).
-
-## Environment variables
-
-| Variable | Description | Importance |
-| --- | --- | --- |
-| `TGAPI_ADMIN_PASSWORD` | Panel login password; set a strong one | Required (refuses to start if unset) |
-| `BOT_TOKEN` | Bot token from step 2 | Required (for the guardian) |
-| `OWNER_ID` | Your user ID from step 2 | Required (for the guardian) |
-| `API_ID` / `API_HASH` | ⚠️ Optional but strongly recommended to use your own: apply free at my.telegram.org and fill in before adding accounts (switching midway may require re-login). Unset uses the built-in official desktop credentials — shared by every deployment, identical device profiles, easy rate-limit collisions and risk-flag association; if the credential gets restricted, everyone sharing it is affected. Account risk | Optional (recommended) |
-| `PHONE` | Legacy seed account phone number with country code for old deployments; unset is fine, accounts are added in panel/bot | Optional |
-| `MINIAPP_ORIGIN` | Mini App HTTPS address, i.e. `https://yourdomain` (compose/Caddy domain); leave empty without the Mini App | Optional |
-| `DOMAIN` | Caddy domain in compose (automatic HTTPS); not needed for direct-port no-domain setups | Optional |
-| `TG_PROXY` | `socks5://[user:pass@]host:port` or `http://...`; fill in when the server can't reach Telegram, empty = direct | Optional |
-| `GUARD_BOT_POLLING` | `1` = bot long polling (default off; set 1 to enable the guardian) | Optional |
-| `GUARD_BOT_TAKEOVER` | `1` = delete the old webhook at startup (once) | Optional |
-| `PORT` | Panel listen port, default `8000` | Optional |
-| `DISPLAY_TZ` | Panel display timezone, default `Asia/Taipei` | Optional |
-| `CHECK_INTERVAL` | How often the guardian checks sessions (seconds), default `60` | Optional |
-| `POLL_INTERVAL` | How often the guardian polls pending decisions (seconds), default `30` | Optional |
-| `AUTO_REVOKE_AFTER` | Seconds before a new-device alert auto-revokes with no action, default `600`, range 0–3600 (0 = revoke the moment it appears; per-account adjustable in the panel, under-30 saves show a risk warning) | Optional |
-| `AUTO_CODE_AFTER` | Seconds before a code alert auto-runs the default scheme (invalidate/Flood protection) with no action, default `300`, range 0–3600 (0 = emergency state, executes immediately; per-account adjustable in the panel, under-30 saves show a risk warning) | Optional |
-| `HEARTBEAT_INTERVAL` | Guardian heartbeat interval (seconds), default `300` | Optional |
-| `ONBOARD_POLL_INTERVAL` | Add-account flow poll interval (seconds), default `5` | Optional |
-| `DISCONNECT_EXIT_AFTER` | Exit-and-reconnect after a session disconnects this long (seconds), default `1800` | Optional |
-| `GUARDIAN_STATE_PATH` | Guardian state file path, default `sessions/guardian_state.json` | Optional |
-| `VAPID_PRIVATE_KEY` | Web Push VAPID private key (base64url); unset auto-generates on first start into `sessions/vapid.json` | Optional |
 
 ## Desensitization notes
 
