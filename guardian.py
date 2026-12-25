@@ -1,6 +1,6 @@
 """guardian.py — 反登录守护核心：新设备登录监测、Flood/2FA 保护与处置
 
-TG Guardian Monitor — merged into the tgapi panel (v0.7.3)
+TG Guardian Monitor — merged into the tgapi panel (v0.7.4)
 Author: TG https://t.me/ziixiix
 - v0.6.0-panel.1: MERGED into the tgapi code panel process (step 1). The
   guardian logic now runs as a module inside the panel, on the panel's own
@@ -226,7 +226,7 @@ logging.basicConfig(
 log = logging.getLogger("tg-guardian-mtproto")
 
 
-VERSION = "v0.7.3"
+VERSION = "v0.7.4"
 
 def norm_phone(p) -> str:
     """Digits-only phone. The Worker normalizes phones to digits-only,
@@ -488,7 +488,8 @@ def send_bot_alert(text: str, acct: Acct = None) -> None:
     With several accounts the alert names the account it belongs to.
     Thin delegate: the HTTP lives in GuardianBackend."""
     label = acct.label if acct is not None and len(ACCOUNTS) > 1 else None
-    BACKEND.send_bot_alert(text, label=label)
+    BACKEND.send_bot_alert(text, label=label,
+                           phone=acct.phone if acct is not None else None)
 
 
 def _account_added_by(phone: str) -> int:
@@ -2938,7 +2939,7 @@ async def ensure_clients(data: dict) -> None:
                 if phone not in warned:
                     warned.add(phone)
                     log.warning("[%s] Guarded by the Worker but no panel account found; waiting for the panel login.", phone)
-                    send_bot_alert(f"⚠️ 账号【{acct.label}】受 Worker 保护但面板里没有该账号的会话：请先在面板登录该账号。")
+                    send_bot_alert(f"⚠️ 账号【{acct.label}】受 Worker 保护但面板里没有该账号的会话：请先在面板登录该账号。", acct)
                 ACCOUNTS.pop(phone, None)
                 continue
             _attach_guardian_handlers(acct, client)
@@ -2951,12 +2952,12 @@ async def ensure_clients(data: dict) -> None:
                 log.warning("[%s] Panel client is not authorized; re-add the account in the panel.", phone)
                 if phone not in warned:
                     warned.add(phone)
-                    send_bot_alert(f"⚠️ 账号【{acct.label}】面板会话未授权：请在面板重新登录该账号。")
+                    send_bot_alert(f"⚠️ 账号【{acct.label}】面板会话未授权：请在面板重新登录该账号。", acct)
         except Exception as exc:  # noqa: BLE001
             log.warning("[%s] Failed to resolve the panel client: %s", phone, exc)
             if isinstance(exc, AuthKeyDuplicatedError) and phone not in warned:
                 warned.add(phone)
-                send_bot_alert(f"⚠️ 账号【{acct.label}】会话失效（AuthKeyDuplicated）：请在面板重新登录该账号。")
+                send_bot_alert(f"⚠️ 账号【{acct.label}】会话失效（AuthKeyDuplicated）：请在面板重新登录该账号。", acct)
             ACCOUNTS.pop(phone, None)
     ensure_clients._warned = warned
 
@@ -3360,7 +3361,7 @@ async def guardian_main() -> None:
                         acct.authorized = False
                         if not getattr(acct, "_dead_alerted", False):
                             acct._dead_alerted = True
-                            send_bot_alert(f"⚠️ 账号【{acct.label}】会话失效：请在面板重新登录该账号。")
+                            send_bot_alert(f"⚠️ 账号【{acct.label}】会话失效：请在面板重新登录该账号。", acct)
                     elif time.time() - acct.last_ok > DISCONNECT_EXIT_AFTER:
                         # Merged build: NEVER exit the process (that would
                         # kill the panel too). Disable this account and
@@ -3370,7 +3371,7 @@ async def guardian_main() -> None:
                         acct.authorized = False
                         if not getattr(acct, "_dead_alerted", False):
                             acct._dead_alerted = True
-                            send_bot_alert(f"⚠️ 账号【{acct.label}】监控异常：长时间无成功检查，已暂停该账号的保护，请检查面板会话。")
+                            send_bot_alert(f"⚠️ 账号【{acct.label}】监控异常：长时间无成功检查，已暂停该账号的保护，请检查面板会话。", acct)
         except Exception as exc:  # noqa: BLE001 - keep polling through transient errors
             log.warning("Monitor cycle failed, will retry: %s", exc)
         # Trailing snapshot refresh: detections recorded in this cycle

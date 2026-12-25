@@ -1,6 +1,6 @@
 """test_merged.py — 面板与守护合并版测试
 
-Merged tgapi panel + TG Guardian (v0.7.3) — tests.
+Merged tgapi panel + TG Guardian (v0.7.4) — tests.
 
 Ported from the standalone monitor's stub tests (v0.5.33 scenarios:
 Mini App QR branches, same-pass 2FA, submit directive, fast poll,
@@ -201,7 +201,7 @@ G.API_HASH = "testhash"
 
 # The backend instance the guardian module built at import reads env
 # (empty here); every test patches its methods with capture stubs.
-check("VERSION is v0.7.3", G.VERSION == "v0.7.3", G.VERSION)
+check("VERSION is v0.7.4", G.VERSION == "v0.7.4", G.VERSION)
 check("guardian disabled without env credentials", G.guardian_enabled() is False)
 
 # True originals (the ported scenarios monkeypatch these; restore after).
@@ -769,7 +769,7 @@ G.BACKEND.report_onboard_qr = GB.GuardianBackend.report_onboard_qr.__get__(G.BAC
 G.BACKEND.send_qr_photo = GB.GuardianBackend.send_qr_photo.__get__(G.BACKEND)
 
 # =======================================================================
-# Merged-build scenarios (v0.7.3)
+# Merged-build scenarios (v0.7.4)
 # =======================================================================
 
 class FakeGuardClient:
@@ -935,7 +935,7 @@ async def test_in_process_decisions():
     real_alert = G.BACKEND.send_bot_alert
     G.BACKEND.report_device_decision = lambda ph, h, s: device_reports.append((ph, h, s))
     G.BACKEND.upload_heartbeat = lambda ph, v, s: heartbeats.append((ph, len(s)))
-    G.BACKEND.send_bot_alert = lambda text, label=None: alerts.append(text)
+    G.BACKEND.send_bot_alert = lambda text, label=None, phone=None: alerts.append(text)
     try:
         _fake_auths_state(P, "999")
         ok = await G.decide_device(P, "999", "allow")
@@ -1065,7 +1065,7 @@ async def test_temp_freeze_client():
     G.TelegramClient = FakeFreezeClient
     G.FloodWaitError = FakeFloodWait
     G.BACKEND.report_code_freeze = lambda ph, r: freezes.append((ph, r))
-    G.BACKEND.send_bot_alert = lambda text, label=None: None
+    G.BACKEND.send_bot_alert = lambda text, label=None, phone=None: None
     FakeFreezeClient.instances.clear()
     try:
         ok = await G.decide_code(P, "evt-9", "deny_2fa")
@@ -2255,7 +2255,7 @@ def test_push_on_code_event():
     real_report = G.BACKEND.report_code_alert
     real_alert = G.BACKEND.send_bot_alert
     G.BACKEND.report_code_alert = lambda ph, ev: True
-    G.BACKEND.send_bot_alert = lambda text, label=None: None
+    G.BACKEND.send_bot_alert = lambda text, label=None, phone=None: None
     try:
         acct = G.Acct("447700903700")
         acct.name = "主账号"

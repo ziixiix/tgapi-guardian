@@ -1227,6 +1227,19 @@ class AuthzScopeTestCase(unittest.IsolatedAsyncioTestCase):
         self.assertIn("我的号", text)
         self.assertIn("主人号", text)
 
+    async def test_alert_recipients_follow_scope(self):
+        b, state, api, wakes = self.make_scoped(
+            [{"tgid": self.OWN_ID, "scope": "own"},
+             {"tgid": self.ALL_ID, "scope": "all"}])
+        # A added by OWN_ID: owner + own + all; B owner-added:
+        # owner + all only; global notice: owner + all only.
+        self.assertEqual(b.alert_recipients(A),
+                         [OWNER_ID, self.OWN_ID, self.ALL_ID])
+        self.assertEqual(b.alert_recipients(B), [OWNER_ID, self.ALL_ID])
+        self.assertEqual(b.alert_recipients(), [OWNER_ID, self.ALL_ID])
+        self.assertEqual(b.alert_recipients("+" + A),
+                         [OWNER_ID, self.OWN_ID, self.ALL_ID])
+
     async def test_accounts_follow_saved_drag_order(self):
         b, state, api, wakes = self.make_scoped(
             [{"tgid": self.OWN_ID, "scope": "own"}])

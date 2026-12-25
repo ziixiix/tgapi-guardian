@@ -1398,6 +1398,46 @@ class Bot:
                 continue
         return None
 
+    def alert_recipients(self, phone=None):
+        """Bot alert recipients for an account (or a global notice
+        when phone is None): the owner first, then authorized users
+        whose 授权 scope covers the account — "all" hears everything,
+        "own" only accounts they added. Global notices (startup)
+        go to the owner + "all"-scope users. Reads panel_admins.json
+        fresh, like panel_admin_scope, so grants apply at once."""
+        out = []
+        try:
+            owner = int(str(self.owner_id).strip())
+        except (TypeError, ValueError):
+            owner = 0
+        if owner:
+            out.append(owner)
+        try:
+            with open(self.panel_admins_path, "r", encoding="utf-8") as fh:
+                data = json.load(fh)
+        except Exception:
+            return out
+        if not isinstance(data, list):
+            return out
+        digits = re.sub(r"\D", "", str(phone or ""))
+        added_by = self._added_by_by_phone().get(digits, 0) if digits else 0
+        for x in data:
+            scope = "all"
+            if isinstance(x, dict):
+                scope = str(x.get("scope", "own") or "own").strip().lower()
+                if scope not in ("own", "all"):
+                    scope = "own"
+                x = x.get("tgid")
+            try:
+                tgid = int(x)
+            except (TypeError, ValueError):
+                continue
+            if not tgid or tgid in out:
+                continue
+            if scope == "all" or (digits and added_by == tgid):
+                out.append(tgid)
+        return out
+
     def is_panel_admin(self, tgid):
         """True if tgid is authorized in 授权管理 (any scope)."""
         return self.panel_admin_scope(tgid) is not None
@@ -1559,7 +1599,8 @@ class Bot:
         label = await self.account_label_for(phone)
         await self.store.append_alert(phone, f"[{_iso_now()}] Flood保护已恢复")
         if notify:
-            await self.send_message(self.owner_id, f"✅ TG Guardian【{label}】：Flood保护已恢复。")
+            for chat_id in self.alert_recipients(phone):
+                await self.send_message(chat_id, f"✅ TG Guardian【{label}】：Flood保护已恢复。")
         return True
 
     async def delete_account_data(self, phone):

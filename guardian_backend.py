@@ -295,25 +295,43 @@ class GuardianBackend:
         except Exception:  # noqa: BLE001
             return False
 
-    def _send_owner(self, text, keyboard=None, store_message_id=None):
-        """Send a message to the owner via the Bot (Worker sendMessage).
-        Fire-and-forget; never raises. When store_message_id is given,
-        the sent message's Telegram id is passed to it once the send
-        completes (Amendment 5: the alert id is stored on the event /
-        device record so a panel-side decision can edit that message
-        to the verdict)."""
+    def _alert_recipients(self, phone=None):
+        """Owner + authorized users whose scope covers the account
+        (bot.alert_recipients); falls back to owner-only."""
+        fn = getattr(self.bot, "alert_recipients", None)
+        if callable(fn):
+            try:
+                got = [c for c in fn(phone) if c]
+                if got:
+                    return got
+            except Exception:
+                pass
+        return [self.owner_id] if self.owner_id else []
+
+    def _send_owner(self, text, keyboard=None, store_message_id=None,
+                    phone=None):
+        """Send an alert to the owner and every authorized user whose
+        授权 scope covers the account (phone=None: global notice,
+        owner + "all"-scope). Fire-and-forget; never raises. When
+        store_message_id is given, the OWNER copy's Telegram id is
+        passed to it once the send completes (Amendment 5: the alert
+        id is stored on the event / device record so a panel-side
+        decision can edit that message to the verdict; other copies
+        keep their buttons and answer 已处理 if tapped late)."""
         if not self.bot or not self.owner_id:
             log.warning("BOT_TOKEN / OWNER_ID missing, alert not sent: %s",
                         str(text)[:120])
             return
-        coro = self.bot.send_message(
-            self.owner_id, text,
-            custom_keyboard=keyboard) if keyboard is not None else \
-            self.bot.send_message(self.owner_id, text)
-        if store_message_id is not None:
-            self._run_capture(coro, store_message_id)
-        else:
-            self._run(coro)
+        for chat_id in self._alert_recipients(phone):
+            coro = self.bot.send_message(
+                chat_id, text,
+                custom_keyboard=keyboard) if keyboard is not None else \
+                self.bot.send_message(chat_id, text)
+            if store_message_id is not None and \
+                    str(chat_id) == str(self.owner_id):
+                self._run_capture(coro, store_message_id)
+            else:
+                self._run(coro)
 
     def _pause_note(self, settings):
         """Worker pauseNote: the pause line + the no-auto-action tail."""
@@ -350,7 +368,7 @@ class GuardianBackend:
             return False
         if notify:
             self._send_owner("✅ TG Guardian【%s】：Flood保护已恢复。"
-                             % self._label(phone))
+                             % self._label(phone), phone=phone)
         return True
 
     # ------------------------------------------------------------ /pending
@@ -721,7 +739,7 @@ class GuardianBackend:
                                 exc)
         msg = self._onboard_message(state, phone, name, detail)
         if msg:
-            self._send_owner(msg)
+            self._send_owner(msg, phone=phone)
 
     def report_onboard_qr(self, phone, png):
         """Hand a QR PNG to the Mini App page (Worker /onboard-status
@@ -818,7 +836,7 @@ class GuardianBackend:
         if guard_sec == 0 and not paused:
             kb = None  # 紧急状态已立刻执行，不再给同意/拒绝按钮
         if settings.get("alerts_enabled") is not False:
-            self._send_owner(alert_text, keyboard=kb,
+            self._send_owner(alert_text, keyboard=kb, phone=phone,
                              store_message_id=self._store_code_msg_id(phone, item["id"]))
         return True
 
@@ -928,7 +946,7 @@ class GuardianBackend:
              "callback_data": "revoke:%s:%s" % (phone, item["hash"])},
         ]]}
         if settings.get("alerts_enabled") is not False:
-            self._send_owner(alert_text, keyboard=kb,
+            self._send_owner(alert_text, keyboard=kb, phone=phone,
                              store_message_id=self._store_device_msg_id(phone, item["hash"]))
         return True
 
@@ -1227,7 +1245,8 @@ class GuardianBackend:
                                 "[%s] Flood保护已恢复（手动检查）" % now_iso)
             except Exception:  # noqa: BLE001
                 pass
-            self._send_owner("✅ TG Guardian【%s】：Flood保护已恢复。" % label)
+            self._send_owner("✅ TG Guardian【%s】：Flood保护已恢复。" % label,
+                             phone=phone)
         else:
             wait_num = _js_number(result.get("wait_seconds"))
             has_wait = math.isfinite(wait_num) and wait_num > 0
@@ -1270,7 +1289,7 @@ class GuardianBackend:
                 except Exception:  # noqa: BLE001
                     pass
                 self._send_owner("🌊 TG Guardian【%s】：Flood保护还在限制中，预计恢复 %s。"
-                                 % (label, rec_time))
+                                 % (label, rec_time), phone=phone)
             elif result.get("flood_active") is False:
                 probe_result = {"at": now_iso, "lifted": False,
                                 "failed": True, "detail": detail}
@@ -1280,7 +1299,7 @@ class GuardianBackend:
                 except Exception:  # noqa: BLE001
                     pass
                 self._send_owner("⚠️ TG Guardian【%s】：Flood 检查失败（%s），没有改动记录，稍后再试。"
-                                 % (label, detail or "未知原因"))
+                                 % (label, detail or "未知原因"), phone=phone)
             else:
                 f = gs.get_code_frozen(self.state, phone)
                 if not isinstance(f, dict):
@@ -1299,7 +1318,7 @@ class GuardianBackend:
                 except Exception:  # noqa: BLE001
                     pass
                 self._send_owner("🌊 TG Guardian【%s】：Flood保护还在限制中，预计恢复 %s。"
-                                 % (label, rec))
+                                 % (label, rec), phone=phone)
         if probe_result is not None:
             try:
                 gs.put_flood_probe_result(self.state, phone, probe_result)
@@ -1352,10 +1371,11 @@ class GuardianBackend:
             return False
 
     # ------------------------------------------------------------ Bot API
-    def send_bot_alert(self, text, label=None):
+    def send_bot_alert(self, text, label=None, phone=None):
         """Send a message via the TG Guardian Bot (Bot API, no MTProto
-        needed). `label` (e.g. "尾号 7663") is inserted after
-        "TG Guardian" when several accounts are guarded, as before."""
+        needed) to the owner + authorized users covering the account.
+        `label` (e.g. "尾号 7663") is inserted after "TG Guardian"
+        when several accounts are guarded, as before."""
         if not self.bot or not self.owner_id:
             log.warning("BOT_TOKEN / OWNER_ID missing, alert not sent: %s",
                         str(text)[:120])
@@ -1363,7 +1383,8 @@ class GuardianBackend:
         if label:
             text = str(text).replace("TG Guardian",
                                      "TG Guardian【%s】" % label, 1)
-        self._run(self.bot.send_message(self.owner_id, text))
+        for chat_id in self._alert_recipients(phone):
+            self._run(self.bot.send_message(chat_id, text))
 
     def send_qr_photo(self, png, caption, phone):
         """Send a QR-login photo to the owner via the Bot API (multipart
